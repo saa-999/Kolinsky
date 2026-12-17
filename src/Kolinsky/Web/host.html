@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Kolinsky bridge</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #15171c; color: #c9d1d9; font-family: "Segoe UI", sans-serif; }
+  #note { padding: 10px 14px; font-size: 13px; color: #8b949e; }
+  #frames { position: relative; height: calc(100% - 40px); }
+  #frames iframe { width: 1px; height: 1px; border: 0; position: absolute; opacity: 0; }
+  body.show #frames iframe { position: static; width: 100%; height: 100%; opacity: 1; display: block; }
+  body.show #frames iframe.warm { display: none; }
+</style>
+</head>
+<body>
+<div id="note">Kolinsky: hidden browser. The image page opens here while an image is being made.</div>
+<div id="frames"></div>
+<script>
+(function () {
+  "use strict";
+  var PAGE = "https://perchance.org/perchance-ai-api";
+  var WARM = "https://perchance.org";
+  var TAG = "perchance-image-api";
+  var frames = document.getElementById("frames");
+  var pending = {};
+
+  function send(obj) {
+    try { window.chrome.webview.postMessage(JSON.stringify(obj)); } catch (e) { }
+  }
+
+  function fromPerchance(origin) {
+    try { return /(^|\.)perchance\.org$/i.test(new URL(origin).hostname); } catch (e) { return false; }
+  }
+
+  window.addEventListener("message", function (e) {
+    if (!fromPerchance(e.origin)) return;
+    var d = e.data;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { return; } }
+    if (!d || d.api !== TAG || !d.result) return;
+    var id = String(d.result.id == null ? "" : d.result.id);
+    send({ api: TAG, result: d.result });
+    if (pending[id]) { pending[id].remove(); delete pending[id]; }
+  });
+
+  window.kolinsky = {
+    // Visit perchance.org once so its protection check knows this browser.
+    warmUp: function () {
+      var f = document.createElement("iframe");
+      f.className = "warm";
+      f.src = WARM;
+      var done = false;
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        setTimeout(function () { f.remove(); send({ type: "warmup", ok: ok }); }, 500);
+      }
+      var t = setTimeout(function () { finish(false); }, 15000);
+      f.onload = function () { clearTimeout(t); finish(true); };
+      frames.appendChild(f);
+    },
+    generate: function (query, id) {
+      var f = document.createElement("iframe");
+      f.src = PAGE + "?" + query;
+      pending[String(id)] = f;
+      frames.appendChild(f);
+    },
+    cancel: function (id) {
+      var f = pending[String(id)];
+      if (f) { f.remove(); delete pending[String(id)]; }
+    },
+    setVisible: function (v) { document.body.classList.toggle("show", !!v); }
+  };
+
+  send({ type: "ready" });
+})();
+</script>
+</body>
+</html>

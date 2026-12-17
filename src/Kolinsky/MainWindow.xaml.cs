@@ -1,0 +1,489 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Kolinsky.Core;
+using Kolinsky.Localization;
+using Kolinsky.Services;
+
+namespace Kolinsky;
+
+public partial class MainWindow : Window
+{
+    private const double BrowserOpenHeight = 340;
+    private const int AutoShowBrowserAfterSeconds = 30;
+
+    private static readonly string DataFolder =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kolinsky");
+    private static readonly string SettingsPath = Path.Combine(DataFolder, "settings.json");
+
+    private readonly AppSettings _settings;
+    private readonly HistoryStore _history;
+    private readonly RequestThrottle _throttle;
+    private readonly ObservableCollection<HistoryRow> _rows = new();
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    private PerchanceBridge? _bridge;
+    private CancellationTokenSource? _cts;
+    private DateTime _startedAt;
+    private bool _browserOpen;
+    private bool _autoOpenedBrowser;
+    private bool _loadingUi;
+    private HistoryRow? _current;
+
+    private Loc L => Loc.Instance;
+
+    private sealed record Choice(string Key, string Name);
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        LoadLogo();
+        MoveOldData();
+
+        _settings = AppSettings.Load(SettingsPath);
+        _history = new HistoryStore(Path.Combine(DataFolder, "history"));
+        _throttle = new RequestThrottle(TimeSpan.FromSeconds(_settings.CooldownSeconds), _settings.MaxPerHour);
+        _clock.Tick += OnClockTick;
+
+        L.Language = _settings.Language;
+        HistoryList.ItemsSource = _rows;
+    }
+
+    // ---------- start-up ----------
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        _loadingUi = true;
+        FillChoices();
+        ApplyOptions(_settings.LastOptions);
+        _loadingUi = false;
+
+        _history.Load();
+        foreach (var item in _history.Items)
+            _rows.Add(new HistoryRow(item, _history.PathOf(item)));
+
+        await StartBrowserAsync();
+    }
+
+    private async Task StartBrowserAsync()
+    {
+        SetStatus(L["Status_Starting"]);
+        GenerateButton.IsEnabled = false;
+        try
+        {
+            _bridge = new PerchanceBridge(Browser, Path.Combine(AppContext.BaseDirectory, "Web"));
+            _bridge.Log += (_, note) =>
+            {
+                if (note == "warmed" && !(_bridge?.IsBusy ?? false)) SetStatus(L["Status_Warmed"]);
+            };
+            await _bridge.InitializeAsync(Path.Combine(DataFolder, "webview"), _settings.Mode);
+            SetStatus(L["Status_Ready"]);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _bridge = null;
+            SetStatus(L["Status_InitFailed"] + " (" + ex.Message + ")");
+            return;
+        }
+        GenerateButton.IsEnabled = true;
+    }
+
+    // ---------- choices and options ----------
+
+    private void FillChoices()
+    {
+        var style = (StyleBox.SelectedItem as Choice)?.Key ?? _settings.LastOptions.StyleKey;
+        StyleBox.ItemsSource = StylePresets.All
+            .Select(p => new Choice(p.Key, L.IsArabic ? p.NameAr : p.NameEn)).ToList();
+        StyleBox.SelectedItem = StyleBox.Items.Cast<Choice>().FirstOrDefault(c => c.Key == style)
+                                ?? StyleBox.Items[0];
+
+        if (ResolutionBox.ItemsSource == null)
+            ResolutionBox.ItemsSource = GenerationOptions.Resolutions;
+
+        var wasLoading = _loadingUi;
+        _loadingUi = true;
+        ModeBox.DisplayMemberPath = nameof(Choice.Name);
+        ModeBox.ItemsSource = new List<Choice>
+        {
+            new(nameof(BridgeMode.Embedded), L["ModeEmbedded"]),
+            new(nameof(BridgeMode.Direct), L["ModeDirect"]),
+        };
+        ModeBox.SelectedIndex = _settings.Mode == BridgeMode.Direct ? 1 : 0;
+        _loadingUi = wasLoading;
+    }
+
+    private void ApplyOptions(GenerationOptions o)
+    {
+        PromptBox.Text = o.Prompt;
+        NegativeBox.Text = o.NegativePrompt;
+        StyleBox.SelectedItem = StyleBox.Items.Cast<Choice>().FirstOrDefault(c => c.Key == o.StyleKey)
+                                ?? StyleBox.Items[0];
+        ResolutionBox.SelectedItem = GenerationOptions.Resolutions.Contains(o.Resolution) ? o.Resolution : "512x768";
+        GuidanceSlider.Value = o.GuidanceScale;
+        GuidanceValue.Text = o.GuidanceScale.ToString("0.#", CultureInfo.InvariantCulture);
+        RandomSeedBox.IsChecked = o.Seed == null;
+        SeedBox.Text = o.Seed?.ToString(CultureInfo.InvariantCulture) ?? "";
+        RemoveBgBox.IsChecked = o.RemoveBackground;
+    }
+
+    /// <summary>Reads the form. Returns null and shows a message when something is wrong.</summary>
+    private GenerationOptions? ReadOptions()
+    {
+        long? seed = null;
+        if (RandomSeedBox.IsChecked != true)
+        {
+            if (!long.TryParse(SeedBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var s) || s < 0)
+            {
+                SetStatus(L["Err_bad_seed"]);
+                return null;
+            }
+            seed = s;
+        }
+
+        var o = new GenerationOptions
+        {
+            Prompt = PromptBox.Text.Trim(),
+            NegativePrompt = NegativeBox.Text.Trim(),
+            StyleKey = (StyleBox.SelectedItem as Choice)?.Key ?? StylePresets.NoneKey,
+            Resolution = ResolutionBox.SelectedItem as string ?? "512x768",
+            GuidanceScale = GuidanceSlider.Value,
+            Seed = seed,
+            RemoveBackground = RemoveBgBox.IsChecked == true,
+        };
+
+        var errors = o.Validate();
+        if (errors.Count > 0)
+        {
+            SetStatus(L["Err_" + errors[0]]);
+            return null;
+        }
+        return o;
+    }
+
+    // ---------- making an image ----------
+
+    private async void OnGenerate(object sender, RoutedEventArgs e) => await GenerateAsync();
+
+    private async void OnPromptKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            e.Handled = true;
+            if (GenerateButton.IsEnabled) await GenerateAsync();
+        }
+    }
+
+    private async Task GenerateAsync()
+    {
+        if (_bridge == null || _bridge.IsBusy) return;
+        var options = ReadOptions();
+        if (options == null) return;
+
+        var wait = _throttle.TimeUntilAllowed();
+        if (wait > TimeSpan.Zero)
+        {
+            SetStatus(wait > TimeSpan.FromMinutes(1)
+                ? L.Format("Status_HourCap", Math.Ceiling(wait.TotalMinutes))
+                : L.Format("Status_Wait", Math.Ceiling(wait.TotalSeconds)));
+            return;
+        }
+
+        _settings.LastOptions = options.Clone();
+        SaveSettings();
+
+        _throttle.Record();
+        _cts = new CancellationTokenSource();
+        SetBusy(true);
+
+        try
+        {
+            var result = await _bridge.GenerateAsync(options, TimeSpan.FromSeconds(_settings.TimeoutSeconds), _cts.Token);
+            if (!result.Ok)
+            {
+                SetStatus(L.Format("Status_Failed", result.Error ?? "?"));
+                return;
+            }
+
+            _clock.Stop();
+            SetStatus(L["Status_Downloading"]);
+            var (bytes, ext) = await _bridge.FetchImageAsync(result, _cts.Token);
+            var item = _history.Add(options, result, bytes, ext);
+
+            var row = new HistoryRow(item, _history.PathOf(item));
+            _rows.Insert(0, row);
+            while (_rows.Count > _history.MaxItems) _rows.RemoveAt(_rows.Count - 1);
+            HistoryList.SelectedItem = row; // shows it in the preview
+
+            if (_autoOpenedBrowser) SetBrowserOpen(false);
+            SetStatus(L["Status_Done"]);
+        }
+        catch (TimeoutException)
+        {
+            SetBrowserOpen(true);
+            SetStatus(L["Status_TimedOut"]);
+        }
+        catch (OperationCanceledException)
+        {
+            SetStatus(L["Status_Cancelled"]);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SetStatus(L.Format("Status_Error", ex.Message));
+        }
+        finally
+        {
+            SetBusy(false);
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
+    private void OnCancel(object sender, RoutedEventArgs e)
+    {
+        _cts?.Cancel();
+        _bridge?.Cancel();
+    }
+
+    private void SetBusy(bool busy)
+    {
+        GenerateButton.IsEnabled = !busy && _bridge != null;
+        CancelButton.IsEnabled = busy;
+        ModeBox.IsEnabled = !busy;
+        Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy)
+        {
+            _startedAt = DateTime.Now;
+            _autoOpenedBrowser = false;
+            OnClockTick(null, EventArgs.Empty);
+            _clock.Start();
+        }
+        else
+        {
+            _clock.Stop();
+        }
+    }
+
+    private void OnClockTick(object? sender, EventArgs e)
+    {
+        var seconds = (int)(DateTime.Now - _startedAt).TotalSeconds;
+        if (seconds >= AutoShowBrowserAfterSeconds && !_browserOpen && !_autoOpenedBrowser)
+        {
+            _autoOpenedBrowser = true;
+            SetBrowserOpen(true);
+        }
+        SetStatus(_autoOpenedBrowser && seconds < AutoShowBrowserAfterSeconds + 10
+            ? L["Status_CheckBrowser"]
+            : L.Format("Status_Generating", seconds));
+    }
+
+    // ---------- preview actions ----------
+
+    private void ShowRow(HistoryRow? row)
+    {
+        _current = row;
+        var image = row == null ? null : ImageFiles.Load(row.FullPath);
+        Preview.Source = image;
+        EmptyText.Visibility = image == null ? Visibility.Visible : Visibility.Collapsed;
+        SaveButton.IsEnabled = image != null;
+        CopyButton.IsEnabled = image != null;
+        CopyLinkButton.IsEnabled = !string.IsNullOrEmpty(row?.Item.RemoteUrl);
+    }
+
+    private void OnHistorySelected(object sender, SelectionChangedEventArgs e) =>
+        ShowRow(HistoryList.SelectedItem as HistoryRow);
+
+    private void OnSaveAs(object sender, RoutedEventArgs e)
+    {
+        if (_current == null) return;
+        var ext = Path.GetExtension(_current.FullPath);
+        var dialog = new SaveFileDialog
+        {
+            FileName = SafeFileName(_current.Item.Prompt) + ext,
+            Filter = $"Image (*{ext})|*{ext}|All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        File.Copy(_current.FullPath, dialog.FileName, overwrite: true);
+        SetStatus(L["Status_Saved"]);
+    }
+
+    private void OnCopyImage(object sender, RoutedEventArgs e)
+    {
+        if (Preview.Source is BitmapSource bmp)
+        {
+            Clipboard.SetImage(bmp);
+            SetStatus(L["Status_Copied"]);
+        }
+    }
+
+    private void OnCopyLink(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_current?.Item.RemoteUrl))
+        {
+            Clipboard.SetText(_current.Item.RemoteUrl);
+            SetStatus(L["Status_Copied"]);
+        }
+    }
+
+    private void OnOpenFolder(object sender, RoutedEventArgs e)
+    {
+        var args = _current != null && File.Exists(_current.FullPath)
+            ? $"/select,\"{_current.FullPath}\""
+            : $"\"{_history.Folder}\"";
+        Process.Start(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = true });
+    }
+
+    // ---------- history actions ----------
+
+    private void OnUseSettings(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is HistoryRow row) ApplyOptions(row.Item.ToOptions());
+    }
+
+    private void OnDeleteItem(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is not HistoryRow row) return;
+        ShowRow(null);
+        _rows.Remove(row);
+        _history.Remove(row.Item);
+    }
+
+    private void OnClearHistory(object sender, RoutedEventArgs e)
+    {
+        if (_rows.Count == 0) return;
+        if (MessageBox.Show(this, L["ClearConfirm"], "Kolinsky", MessageBoxButton.YesNo, MessageBoxImage.Question)
+            != MessageBoxResult.Yes) return;
+        ShowRow(null);
+        _rows.Clear();
+        _history.Clear();
+    }
+
+    // ---------- top bar ----------
+
+    private async void OnModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi || ModeBox.SelectedItem is not Choice choice) return;
+        var mode = Enum.Parse<BridgeMode>(choice.Key);
+        if (mode == _settings.Mode) return;
+        _settings.Mode = mode;
+        SaveSettings();
+        if (_bridge == null) return;
+        SetStatus(L["Status_Starting"]);
+        try
+        {
+            await _bridge.SwitchModeAsync(mode);
+            SetStatus(L["Status_Ready"]);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SetStatus(L.Format("Status_Error", ex.Message));
+        }
+    }
+
+    private void OnToggleBrowser(object sender, RoutedEventArgs e)
+    {
+        _autoOpenedBrowser = false;
+        SetBrowserOpen(!_browserOpen);
+    }
+
+    private void SetBrowserOpen(bool open)
+    {
+        _browserOpen = open;
+        BrowserRow.Height = new GridLength(open ? BrowserOpenHeight : 1);
+        BrowserButton.SetBinding(ContentProperty, new System.Windows.Data.Binding(open ? "[HideBrowser]" : "[ShowBrowser]")
+        {
+            Source = Loc.Instance,
+        });
+        _ = _bridge?.SetBrowserVisibleAsync(open);
+    }
+
+    private void OnToggleLanguage(object sender, RoutedEventArgs e)
+    {
+        L.Language = L.IsArabic ? "en" : "ar";
+        _settings.Language = L.Language;
+        FillChoices();
+        SaveSettings();
+    }
+
+    private void OnGuidanceChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (GuidanceValue != null)
+            GuidanceValue.Text = e.NewValue.ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
+    private void OnRandomSeedChanged(object sender, RoutedEventArgs e)
+    {
+        if (SeedBox == null) return;
+        SeedBox.IsEnabled = RandomSeedBox.IsChecked != true;
+        if (SeedBox.IsEnabled && SeedBox.Text.Length == 0)
+            SeedBox.Text = Random.Shared.Next(1, int.MaxValue).ToString(CultureInfo.InvariantCulture);
+    }
+
+    // ---------- helpers ----------
+
+    /// <summary>Uses Assets\app.ico as the window icon once the logo is added.</summary>
+    private void LoadLogo()
+    {
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+        if (!File.Exists(icon)) return;
+        try { Icon = BitmapFrame.Create(new Uri(icon, UriKind.Absolute)); }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException) { }
+    }
+
+    /// <summary>The app was first called Rassam; keep its saved images and settings.</summary>
+    private static void MoveOldData()
+    {
+        var oldFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rassam");
+        if (Directory.Exists(DataFolder) || !Directory.Exists(oldFolder)) return;
+        try { Directory.Move(oldFolder, DataFolder); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private void SetStatus(string text) => StatusText.Text = text;
+
+    private void SaveSettings()
+    {
+        try { _settings.Save(SettingsPath); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static string SafeFileName(string prompt)
+    {
+        var name = new string(prompt.Take(50).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();
+        return name.Length == 0 ? "image" : name;
+    }
+
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        _cts?.Cancel();
+        var current = ReadOptionsQuietly();
+        if (current != null) _settings.LastOptions = current;
+        SaveSettings();
+        _bridge?.Dispose();
+    }
+
+    private GenerationOptions? ReadOptionsQuietly()
+    {
+        var o = new GenerationOptions
+        {
+            Prompt = PromptBox.Text,
+            NegativePrompt = NegativeBox.Text,
+            StyleKey = (StyleBox.SelectedItem as Choice)?.Key ?? StylePresets.NoneKey,
+            Resolution = ResolutionBox.SelectedItem as string ?? "512x768",
+            GuidanceScale = GuidanceSlider.Value,
+            RemoveBackground = RemoveBgBox.IsChecked == true,
+        };
+        if (RandomSeedBox.IsChecked != true && long.TryParse(SeedBox.Text, out var s) && s >= 0) o.Seed = s;
+        return o;
+    }
+}
