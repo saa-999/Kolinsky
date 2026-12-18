@@ -1,0 +1,72 @@
+name: Feature request
+description: Propose a new feature or a change to an existing one.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For larger changes, describe the design here before anyone writes code.
+        See [CONTRIBUTING.md](https://github.com/saa-999/Kolinsky/blob/main/CONTRIBUTING.md) for what fits the project.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences on what you want.
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today, or what is slow or awkward? Describe the task, not the button.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How it should work. For bigger features include the design, the UI, edge cases and anything that touches security or updates.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve it and why they're worse.
+
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Areas affected
+      options:
+        - label: Window and UI
+        - label: Core library (Kolinsky.Core)
+        - label: Perchance bridge (WebView2)
+        - label: Updater
+        - label: Release and CI
+        - label: Docs
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we'll know it's done.
+      placeholder: |
+        - A user can ...
+        - Tests cover ...
+
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Will you work on this?
+      options:
+        - Yes, I'll open a pull request
+        - I can help test
+        - No
+    validations:
+      required: true

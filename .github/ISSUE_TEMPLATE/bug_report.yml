@@ -1,0 +1,93 @@
+name: Bug report
+description: Something in Kolinsky doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please search [existing issues](https://github.com/saa-999/Kolinsky/issues?q=is%3Aissue) first.
+        For security problems, use [private reporting](https://github.com/saa-999/Kolinsky/security/advisories/new) instead.
+
+  - type: input
+    id: version
+    attributes:
+      label: Kolinsky version
+      description: Shown in the gear menu at the top right.
+      placeholder: "0.2.1"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Run `winver` if you're not sure.
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options:
+        - Arabic
+        - English
+        - Both
+    validations:
+      required: true
+
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      description: The menu at the top of the window.
+      options:
+        - Open the page directly
+        - Hidden frame
+        - Not related to the connection
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include the exact text from the status bar if there was a message.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Type "a red fox in snow"
+        2. Pick the Anime style
+        3. Click Generate
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Please don't attach images of real people.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and this hasn't been reported.
+          required: true
+        - label: I'm on the latest release.
+          required: false
