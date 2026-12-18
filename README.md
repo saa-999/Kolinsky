@@ -1,97 +1,142 @@
+<div align="center">
+
+<img src="docs/logo.png" width="140" alt="Kolinsky logo">
+
 # Kolinsky
 
-<img src="docs/icon.webp" width="160" alt="Kolinsky icon">
+**Free AI image generator for Windows.**<br>Type what you want to see. Get the picture in seconds. No account, no paid plan.
 
-Kolinsky is a free image generator for Windows. It runs on Perchance
-(perchance.org), so you can make any image you can describe, with no
-account and no paid plan. Type a description and the picture shows up
-in a few seconds.
+[![Latest release](https://img.shields.io/github/v/release/saa-999/Kolinsky?style=flat-square&label=release&color=0a64ff)](https://github.com/saa-999/Kolinsky/releases/latest) [![Downloads](https://img.shields.io/github/downloads/saa-999/Kolinsky/total?style=flat-square&color=2ea043)](https://github.com/saa-999/Kolinsky/releases) [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square)](#requirements) [![.NET 8](https://img.shields.io/badge/.NET-8-512bd4?style=flat-square)](https://dotnet.microsoft.com/download/dotnet/8.0) [![License: MIT](https://img.shields.io/github/license/saa-999/Kolinsky?style=flat-square&color=8250df)](LICENSE)
 
-<img src="docs/screenshot.png" width="820" alt="Kolinsky window">
+[**Download**](https://github.com/saa-999/Kolinsky/releases/latest) · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/saa-999/Kolinsky/issues/new/choose) · [Request a feature](https://github.com/saa-999/Kolinsky/issues/new/choose)
+
+<br>
+
+<img src="docs/screenshot.png" width="860" alt="The Kolinsky window: description box and options on the left, the image in the middle, history on the right">
+
+</div>
 
 ## Examples
 
-All of these were made with Kolinsky:
+Every picture below was made with Kolinsky.
 
-<img src="docs/examples/1.png" width="250"> <img src="docs/examples/2.png" width="250"> <img src="docs/examples/3.png" width="250">
-<img src="docs/examples/4.png" width="250"> <img src="docs/examples/5.png" width="250"> <img src="docs/examples/6.webp" width="250">
+<p align="center">
+  <img src="docs/examples/1.png" width="410" alt="Portrait of a smiling man in a hoodie">
+  <img src="docs/examples/2.png" width="410" alt="Portrait of a smiling woman in a sweater">
+</p>
+<p align="center">
+  <img src="docs/examples/3.png" width="200" alt="Pencil sketch of a cartoon puppy">
+  <img src="docs/examples/4.png" width="200" alt="Photo of a fluffy puppy">
+  <img src="docs/examples/5.png" width="200" alt="Woman in a green summer dress">
+  <img src="docs/examples/6.webp" width="200" alt="Woman in workout clothes at a gym">
+</p>
 
 ## Features
 
-- Describe the image you want. English descriptions give the best results.
-- Pick a style: photo, cinematic, anime, digital art, oil painting,
-  watercolor, pixel art, 3D render, pencil sketch or flat icon.
-- Choose a size from 512x512 to 768x768.
-- Set how closely the image follows your text.
-- Use a seed to get a similar image again.
-- Make images with a transparent background.
-- Every image goes into a history list, where you can save it, copy it,
-  or reuse its settings.
-- The app updates itself when a new version comes out.
-- The interface is in English and Arabic.
+|  |  |
+| --- | --- |
+| ✍️ **Just describe it** | Write what the picture should show. English descriptions work best. |
+| 🎨 **10 styles** | Photo, cinematic, anime, digital art, oil painting, watercolor, pixel art, 3D render, pencil sketch and flat icon. |
+| 📐 **Sizes** | From 512×512 up to 768×768, square, portrait or landscape. |
+| 🎚️ **Control** | Choose how closely the image follows your text, and list things to avoid. |
+| 🎲 **Seeds** | Reuse a seed to get a similar image again. |
+| 🪟 **Transparent background** | Get a cut-out image, ready for stickers, icons and designs. |
+| 🕘 **History** | Every image is kept. Save it, copy it, or reuse its settings. |
+| 🔄 **Updates itself** | Checks for a new version once a day and installs it in one click. |
+| 🌐 **English and العربية** | Switch the language from the top of the window. |
+
+## Quick start
+
+1. Download `Kolinsky-win-x64-<version>.zip` from the
+   [latest release](https://github.com/saa-999/Kolinsky/releases/latest).
+2. Unzip it into a folder in your user folder, for example `Documents\Kolinsky`
+   (not `Program Files`, or updates can't replace the files).
+3. Run `Kolinsky.exe`, type a description and press **Generate**
+   (or <kbd>Ctrl</kbd> + <kbd>Enter</kbd>).
+
+### Requirements
+
+- Windows 10 or 11, 64-bit
+- [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed on most PCs)
 
 The [user guide](docs/USAGE.md) explains every option and what to do when
 something goes wrong.
 
-## Download
+## FAQ
 
-Get `Kolinsky-win-x64-<version>.zip` from the
-[latest release](https://github.com/saa-999/Kolinsky/releases/latest), unzip
-it into a folder in your user folder (not `Program Files`), and run
-`Kolinsky.exe`.
+<details>
+<summary><b>Is it really free?</b></summary>
+<br>
+Yes. Kolinsky uses a free community image page on
+<a href="https://perchance.org">perchance.org</a>. There is no account, no
+plan and no credit card.
+</details>
 
-You need:
+<details>
+<summary><b>Why does it wait between images?</b></summary>
+<br>
+So it doesn't overload the free service. The app waits 8 seconds between
+images and makes at most 40 images an hour.
+</details>
 
-- 64-bit Windows
-- .NET 8 Desktop Runtime
-- Microsoft Edge WebView2 Runtime (already installed on most PCs)
-
-## Updates
-
-Kolinsky checks GitHub for a new version once a day. When there is one, a bar
-appears at the top of the window, and "Update now" installs it and restarts
-the app. The download is checked against the SHA-256 checksum GitHub publishes
-before anything is replaced. You can turn automatic checks off with the gear
+<details>
+<summary><b>How do updates work?</b></summary>
+<br>
+Once a day Kolinsky checks GitHub for a new version. When there is one, a bar
+appears at the top of the window and <b>Update now</b> installs it and
+restarts the app. The download is checked against the SHA-256 checksum GitHub
+publishes before anything is replaced. You can turn the check off with the gear
 button at the top right.
+</details>
 
-## Limits
+<details>
+<summary><b>Where are my images and settings stored?</b></summary>
+<br>
+On your computer, in <code>%LOCALAPPDATA%\Kolinsky</code>. The app has no
+accounts and no analytics. It connects only to perchance.org to make images and
+to GitHub to check for updates.
+</details>
 
-The app waits 8 seconds between images and makes at most 40 images an
-hour, so it doesn't overload the free service.
-
-Kolinsky is not made by Perchance. It uses a free community page on
-perchance.org, which can change or stop working at any time.
+<details>
+<summary><b>It stopped making images. What now?</b></summary>
+<br>
+Kolinsky is not made by Perchance, and the page it uses can change or stop
+working at any time. Try another <b>Connection</b> option at the top of the
+window, check the <a href="docs/USAGE.md">user guide</a>, and if it still
+fails, <a href="https://github.com/saa-999/Kolinsky/issues/new/choose">open a bug report</a>.
+</details>
 
 ## Responsibility
 
-You are responsible for the images you make with Kolinsky and for how
-you use them. The author does not control what users generate and is
-not responsible for any misuse. Do not use Kolinsky to break the law or
-to harm anyone, for example by making fake images of real people.
-
-## Privacy
-
-Your images, history and settings stay on your computer, in
-`%LOCALAPPDATA%\Kolinsky`. The app has no accounts and no analytics. It
-connects only to perchance.org to make images and to GitHub to check for
-updates.
+You are responsible for the images you make with Kolinsky and for how you use
+them. The author does not control what users generate and is not responsible
+for any misuse. Do not use Kolinsky to break the law or to harm anyone, for
+example by making fake images of real people.
 
 ## Build from source
 
-You need the .NET 8 SDK.
+You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
-    dotnet build Kolinsky.sln -c Release
-    dotnet test Kolinsky.sln -c Release
+```powershell
+git clone https://github.com/saa-999/Kolinsky.git
+cd Kolinsky
+dotnet build Kolinsky.sln -c Release
+dotnet test Kolinsky.sln -c Release
+```
 
 ## Contributing
 
 Bug reports, fixes and translations are welcome. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request, and follow
-the [code of conduct](CODE_OF_CONDUCT.md).
-
-Found a security problem? Don't open a public issue; see
-[SECURITY.md](SECURITY.md).
+the [code of conduct](CODE_OF_CONDUCT.md). Found a security problem? Don't open
+a public issue; see [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
+
+<div align="center">
+<br>
+If Kolinsky is useful to you, a ⭐ on GitHub helps other people find it.
+</div>
