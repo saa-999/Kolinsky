@@ -43,6 +43,7 @@ public sealed class PerchanceBridge : IDisposable
     private TaskCompletionSource<bool>? _hostReady;
     private TaskCompletionSource<GenerationResult>? _pending;
     private string? _pendingId;
+    private ulong? _pageNavigationId; // Direct mode: the navigation that opened the image page for _pendingId
     private bool _visible;
 
     public PerchanceBridge(WebView2 view, string webFolder)
@@ -130,6 +131,7 @@ public sealed class PerchanceBridge : IDisposable
             else
             {
                 lock (_frames) _frames.Clear();
+                _pageNavigationId = null;
                 _view.CoreWebView2.Navigate(options.ToPageUri(id).ToString());
                 _pollTimer.Start();
             }
@@ -144,6 +146,7 @@ public sealed class PerchanceBridge : IDisposable
                 _ = RunHostScriptAsync($"window.kolinsky.cancel({JsonSerializer.Serialize(_pendingId)})");
             _pending = null;
             _pendingId = null;
+            _pageNavigationId = null;
         }
     }
 
@@ -212,7 +215,12 @@ public sealed class PerchanceBridge : IDisposable
     {
         if (_pending == null || Mode != BridgeMode.Direct) return;
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri)) return;
-        if (uri.Host.EndsWith("perchance.org", StringComparison.OrdinalIgnoreCase)) return;
+        if (uri.Host.EndsWith("perchance.org", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_pendingId != null && e.Uri.Contains(_pendingId, StringComparison.Ordinal))
+                _pageNavigationId = e.NavigationId;
+            return;
+        }
         if (!PerchanceEndpoint.IsAllowedImageUrl(e.Uri)) return;
         e.Cancel = true;
         Deliver(new GenerationResult(_pendingId, true, e.Uri, null, null, null));
@@ -222,6 +230,9 @@ public sealed class PerchanceBridge : IDisposable
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         if (_pending == null || Mode != BridgeMode.Direct || e.IsSuccess) return;
+        // Only the image page's own navigation counts. Starting it aborts any page still loading
+        // (such as the warm-up visit right after start), and that abort is not a failure.
+        if (e.NavigationId != _pageNavigationId) return;
         if (e.WebErrorStatus is CoreWebView2WebErrorStatus.OperationCanceled
             or CoreWebView2WebErrorStatus.Unknown) return;
         Deliver(new GenerationResult(_pendingId, false, null, null, null,
