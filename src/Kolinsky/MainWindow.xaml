@@ -49,7 +49,8 @@
                     <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="16" />
                 </Button>
                 <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsButton}" Placement="Bottom"
-                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="6">
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="6"
+                       HorizontalOffset="-304"><!-- 340 popup - 36 button: end edges line up -->
                     <Border Background="{StaticResource Popup}" BorderBrush="{StaticResource EdgeStrong}" BorderThickness="1"
                             CornerRadius="10" Padding="18,16" Width="340">
                         <StackPanel>
@@ -66,6 +67,29 @@
                                 <TextBlock x:Name="UpdateCheckText" Style="{StaticResource Caption}" Margin="12,0,0,0"
                                            VerticalAlignment="Center" />
                             </DockPanel>
+
+                            <Border Height="1" Background="{StaticResource Edge}" Margin="0,16" />
+
+                            <TextBlock Style="{StaticResource SectionTitle}"
+                                       Text="{Binding [Mcp_Title], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"
+                                       Text="{Binding [Mcp_About], Source={x:Static loc:Loc.Instance}}" />
+                            <CheckBox x:Name="McpBox" Checked="OnMcpChanged" Unchecked="OnMcpChanged">
+                                <TextBlock TextWrapping="Wrap"
+                                           Text="{Binding [Mcp_Enable], Source={x:Static loc:Loc.Instance}}" />
+                            </CheckBox>
+                            <StackPanel x:Name="McpSetupPanel" Visibility="Collapsed" Margin="0,12,0,0">
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap"
+                                           Text="{Binding [Mcp_CopyHint], Source={x:Static loc:Loc.Instance}}" />
+                                <WrapPanel>
+                                    <Button x:Name="CopyClaudeButton" Click="OnCopyClaudeSetup" Margin="0,0,8,0"
+                                            Content="{Binding [Mcp_CopyClaude], Source={x:Static loc:Loc.Instance}}" />
+                                    <Button x:Name="CopyVsCodeButton" Click="OnCopyVsCodeSetup"
+                                            Content="{Binding [Mcp_CopyVsCode], Source={x:Static loc:Loc.Instance}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <TextBlock x:Name="McpStatusText" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </Popup>
