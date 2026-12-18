@@ -1,0 +1,114 @@
+# Using Kolinsky
+
+## Install
+
+1. Download `Kolinsky-win-x64-<version>.zip` from the
+   [latest release](https://github.com/saa-999/Kolinsky/releases/latest).
+2. Unzip it into a folder you own, such as `Documents\Kolinsky`. Don't use
+   `Program Files`, because the app can't update itself there.
+3. Run `Kolinsky.exe`.
+
+If Windows asks for the .NET 8 Desktop Runtime, install it from
+[Microsoft's download page](https://dotnet.microsoft.com/download/dotnet/8.0).
+Most Windows 11 PCs already have the WebView2 Runtime. If yours doesn't, the
+app tells you, and you can get it from
+[Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+## Make an image
+
+Type what you want in the big box at the top left and press **Generate**, or
+press Ctrl + Enter. The image appears in the middle after a few seconds and is
+added to the history on the right.
+
+Descriptions in English work best. Be specific: "a red fox sleeping in snow,
+morning light" gives a better result than "fox".
+
+## Options
+
+Style adds a few words to the end of your description to push the look in one
+direction: photo, cinematic, anime, digital art, oil painting, watercolor,
+pixel art, 3D render, pencil sketch or flat icon. Choose "No style" to send
+your text as it is.
+
+Size sets the image size. The page supports 512x512, 512x768, 768x512 and
+768x768.
+
+"How closely to follow the text" goes from 1 to 30. Low values give the
+generator more freedom; high values stick closer to your words but can look
+overcooked. 7 is a good start.
+
+Seed controls the randomness. With "Random" on, every image is different.
+Turn it off and keep the same number to get a similar image again from the
+same description, which is useful when you want to change one word and compare.
+
+Transparent background removes the background, which is handy for stickers,
+icons and cut-outs.
+
+"Things to avoid" lists what you don't want in the image. It starts with a
+few common ones, including NSFW content, blur, text and watermarks.
+
+## History
+
+Every image is saved on your computer. Click one in the history to show it
+again. Right-click it to reuse its settings or delete it. "Clear all" deletes
+every saved image.
+
+The history keeps the newest 200 images. Everything is stored in
+`%LOCALAPPDATA%\Kolinsky`; "Open folder" under the preview takes you there.
+
+Under the preview you can save the image somewhere else, copy it to paste into
+another app, or copy its link.
+
+## Limits
+
+The app waits 8 seconds between images and makes at most 40 an hour. The
+images come from a free community page, and the limits keep the app from
+overloading it. If you hit a limit, the status bar tells you how long to wait.
+
+## Connection
+
+Kolinsky makes images through a hidden browser that opens perchance.org.
+There are two ways to connect, in the menu at the top:
+
+- "Open the page directly" is the default and works for most people.
+- "Hidden frame" loads the page inside a local page. Try it if the direct way
+  stops working.
+
+"Show browser" shows the hidden browser. You rarely need it, but sometimes the
+page asks you to confirm you are human. If an image takes longer than 30
+seconds, the app opens the browser for you so you can do that.
+
+## Updates
+
+Kolinsky checks for a new version once a day when it starts. When one is out,
+a bar appears under the title with "Update now", "What's new" and "Later".
+
+"Update now" downloads the new version, checks that the file matches the
+checksum GitHub published for it, closes the app, replaces the files and
+opens the app again. Your history and settings stay as they are.
+
+To turn automatic checks off, or to check right away, click the gear button at
+the top right.
+
+## Language
+
+The button with the globe switches between Arabic and English. The layout
+flips to right to left in Arabic.
+
+## Problems
+
+"Could not start the browser": install the Microsoft Edge WebView2 Runtime and
+start the app again.
+
+"No answer from the page": click "Show browser" and see what the page shows.
+If it asks you to confirm you're human, do it and try again. If not, switch
+the connection in the top menu.
+
+"Hourly limit reached": wait the number of minutes shown.
+
+The update opens a web page instead of installing: the app is in a folder it
+can't write to. Move the folder somewhere in your user folder, or download the
+new zip yourself.
+
+Still stuck? [Open an issue](https://github.com/saa-999/Kolinsky/issues/new/choose)
+and say what you did, what you expected and what happened.

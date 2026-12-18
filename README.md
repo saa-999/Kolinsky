@@ -7,6 +7,8 @@ Kolinsky is a free image generator for Windows. It runs on Perchance
 account and no paid plan. Type a description and the picture shows up
 in a few seconds.
 
+<img src="docs/screenshot.png" width="820" alt="Kolinsky window">
+
 ## Examples
 
 All of these were made with Kolinsky:
@@ -25,18 +27,32 @@ All of these were made with Kolinsky:
 - Make images with a transparent background.
 - Every image goes into a history list, where you can save it, copy it,
   or reuse its settings.
+- The app updates itself when a new version comes out.
 - The interface is in English and Arabic.
+
+The [user guide](docs/USAGE.md) explains every option and what to do when
+something goes wrong.
 
 ## Download
 
-Get `Kolinsky-win-x64-v0.2.0.zip` from the Releases page, unzip it,
-and run `Kolinsky.exe`.
+Get `Kolinsky-win-x64-<version>.zip` from the
+[latest release](https://github.com/saa-999/Kolinsky/releases/latest), unzip
+it into a folder in your user folder (not `Program Files`), and run
+`Kolinsky.exe`.
 
 You need:
 
 - 64-bit Windows
 - .NET 8 Desktop Runtime
 - Microsoft Edge WebView2 Runtime (already installed on most PCs)
+
+## Updates
+
+Kolinsky checks GitHub for a new version once a day. When there is one, a bar
+appears at the top of the window, and "Update now" installs it and restarts
+the app. The download is checked against the SHA-256 checksum GitHub publishes
+before anything is replaced. You can turn automatic checks off with the gear
+button at the top right.
 
 ## Limits
 
@@ -53,12 +69,28 @@ you use them. The author does not control what users generate and is
 not responsible for any misuse. Do not use Kolinsky to break the law or
 to harm anyone, for example by making fake images of real people.
 
+## Privacy
+
+Your images, history and settings stay on your computer, in
+`%LOCALAPPDATA%\Kolinsky`. The app has no accounts and no analytics. It
+connects only to perchance.org to make images and to GitHub to check for
+updates.
+
 ## Build from source
 
 You need the .NET 8 SDK.
 
     dotnet build Kolinsky.sln -c Release
     dotnet test Kolinsky.sln -c Release
+
+## Contributing
+
+Bug reports, fixes and translations are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request, and follow
+the [code of conduct](CODE_OF_CONDUCT.md).
+
+Found a security problem? Don't open a public issue; see
+[SECURITY.md](SECURITY.md).
 
 ## License
 
