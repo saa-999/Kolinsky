@@ -28,6 +28,10 @@ public sealed class AppSettings
     public int TimeoutSeconds { get; set; } = 180;
     public GenerationOptions LastOptions { get; set; } = new();
 
+    /// <summary>Look for a new version once a day when the app starts.</summary>
+    public bool AutoCheckUpdates { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+
     public void Normalize()
     {
         if (SettingsVersion < 2)

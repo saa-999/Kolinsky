@@ -10,7 +10,7 @@
   <PropertyGroup>
     <Product>Kolinsky</Product>
     <RepositoryUrl>https://github.com/saa-999/Kolinsky</RepositoryUrl>
-    <Version Condition="'$(Version)' == ''">0.2.0</Version>
+    <Version Condition="'$(Version)' == ''">0.2.1</Version>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">

@@ -30,6 +30,8 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<HistoryRow> _rows = new();
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
 
+    private readonly Updater _updater = new();
+    private bool _updating;
     private PerchanceBridge? _bridge;
     private CancellationTokenSource? _cts;
     private DateTime _startedAt;
@@ -55,9 +57,25 @@ public partial class MainWindow : Window
 
         L.Language = _settings.Language;
         HistoryList.ItemsSource = _rows;
+        AutoUpdateBox.IsChecked = _settings.AutoCheckUpdates;
+        RefreshUpdateTexts();
     }
 
     // ---------- start-up ----------
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>Dark title bar on Windows 10 (20H1+) and 11, matching the window colors.</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        var on = 1;
+        _ = DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
+        var caption = 0x00171514;                                 // COLORREF (BGR) for #141517
+        _ = DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR, Windows 11 only
+    }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -70,7 +88,106 @@ public partial class MainWindow : Window
         foreach (var item in _history.Items)
             _rows.Add(new HistoryRow(item, _history.PathOf(item)));
 
+        _ = AutoCheckForUpdatesAsync();
         await StartBrowserAsync();
+    }
+
+    // ---------- updates ----------
+
+    private async Task AutoCheckForUpdatesAsync()
+    {
+        if (!UpdateInfo.ShouldAutoCheck(_settings.AutoCheckUpdates, _settings.LastUpdateCheck, DateTimeOffset.Now))
+            return;
+        var result = await _updater.CheckAsync();
+        _settings.LastUpdateCheck = DateTimeOffset.Now;
+        SaveSettings();
+        if (result == UpdateCheckResult.Available) ShowUpdateBar();
+    }
+
+    private void OnOpenSettings(object sender, RoutedEventArgs e)
+    {
+        RefreshUpdateTexts();
+        SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
+    }
+
+    private void OnAutoUpdateChanged(object sender, RoutedEventArgs e)
+    {
+        _settings.AutoCheckUpdates = AutoUpdateBox.IsChecked == true;
+        SaveSettings();
+    }
+
+    private async void OnCheckNow(object sender, RoutedEventArgs e)
+    {
+        CheckNowButton.IsEnabled = false;
+        UpdateCheckText.Text = L["Upd_Checking"];
+        var result = await _updater.CheckAsync();
+        _settings.LastUpdateCheck = DateTimeOffset.Now;
+        SaveSettings();
+        CheckNowButton.IsEnabled = true;
+        UpdateCheckText.Text = result switch
+        {
+            UpdateCheckResult.Available => L.Format("Upd_Available", _updater.Latest!.VersionText),
+            UpdateCheckResult.UpToDate => L["Upd_Latest"],
+            _ => L["Upd_Failed"],
+        };
+        if (result == UpdateCheckResult.Available) ShowUpdateBar();
+    }
+
+    private void ShowUpdateBar()
+    {
+        if (_updater.Latest == null) return;
+        UpdateText.Text = L.Format("Upd_Available", _updater.Latest.VersionText);
+        UpdateBar.Visibility = Visibility.Visible;
+    }
+
+    private void RefreshUpdateTexts()
+    {
+        VersionText.Text = L.Format("CurrentVersion", Updater.CurrentVersion.ToString(3));
+        UpdateCheckText.Text = "";
+        if (UpdateBar.Visibility == Visibility.Visible && !_updating) ShowUpdateBar();
+    }
+
+    private void OnWhatsNew(object sender, RoutedEventArgs e)
+    {
+        if (_updater.Latest != null) Updater.OpenPage(_updater.Latest.PageUrl);
+    }
+
+    private void OnUpdateLater(object sender, RoutedEventArgs e) => UpdateBar.Visibility = Visibility.Collapsed;
+
+    private async void OnUpdateNow(object sender, RoutedEventArgs e)
+    {
+        var latest = _updater.Latest;
+        if (latest == null || _updating) return;
+        if (_cts != null)
+        {
+            UpdateText.Text = L["Upd_WaitImage"];
+            return;
+        }
+        if (latest.Sha256 == null || !Updater.CanWriteAppFolder())
+        {
+            UpdateText.Text = L["Upd_Manual"];
+            Updater.OpenPage(latest.PageUrl);
+            return;
+        }
+
+        _updating = true;
+        UpdateNowButton.IsEnabled = LaterButton.IsEnabled = GenerateButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<int>(p => UpdateText.Text = L.Format("Upd_Downloading", p));
+            UpdateText.Text = L.Format("Upd_Downloading", 0);
+            await _updater.PrepareInstallAsync(latest, progress, CancellationToken.None);
+            UpdateText.Text = L["Upd_Restarting"];
+            await Task.Delay(400);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _updating = false;
+            UpdateText.Text = L.Format("Upd_Error", ex.Message);
+            UpdateNowButton.IsEnabled = LaterButton.IsEnabled = true;
+            GenerateButton.IsEnabled = _bridge != null;
+        }
     }
 
     private async Task StartBrowserAsync()
@@ -410,6 +527,7 @@ public partial class MainWindow : Window
         L.Language = L.IsArabic ? "en" : "ar";
         _settings.Language = L.Language;
         FillChoices();
+        RefreshUpdateTexts();
         SaveSettings();
     }
 
@@ -432,6 +550,9 @@ public partial class MainWindow : Window
     /// <summary>Uses Assets\app.ico as the window icon once the logo is added.</summary>
     private void LoadLogo()
     {
+        HeaderLogo.Source = ImageFiles.Load(Path.Combine(AppContext.BaseDirectory, "Assets", "logo.png"));
+        HeaderLogo.Visibility = HeaderLogo.Source == null ? Visibility.Collapsed : Visibility.Visible;
+
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
         if (!File.Exists(icon)) return;
         try { Icon = BitmapFrame.Create(new Uri(icon, UriKind.Absolute)); }
@@ -470,6 +591,7 @@ public partial class MainWindow : Window
         if (current != null) _settings.LastOptions = current;
         SaveSettings();
         _bridge?.Dispose();
+        _updater.Dispose();
     }
 
     private GenerationOptions? ReadOptionsQuietly()

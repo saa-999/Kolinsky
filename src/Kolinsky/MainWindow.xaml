@@ -5,179 +5,291 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="{Binding [AppTitle], Source={x:Static loc:Loc.Instance}}"
         FlowDirection="{Binding FlowDirection, Source={x:Static loc:Loc.Instance}}"
-        Width="1280" Height="820" MinWidth="980" MinHeight="620"
+        Width="1320" Height="840" MinWidth="1100" MinHeight="660"
         Background="{StaticResource Bg}"
+        UseLayoutRounding="True"
+        NumberSubstitution.Substitution="European"
+        TextOptions.TextFormattingMode="Display"
         WindowStartupLocation="CenterScreen"
         Loaded="OnLoaded" Closing="OnClosing">
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition x:Name="BrowserRow" Height="1" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Top bar -->
-        <Border Grid.Row="0" Background="{StaticResource Panel}" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,0,1" Padding="14,8">
-            <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"
-                           Text="{Binding [AppTitle], Source={x:Static loc:Loc.Instance}}" />
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="20,12,16,12" LastChildFill="False">
+            <Image x:Name="HeaderLogo" DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,12,0"
+                   VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
+                           Text="{Binding [AppName], Source={x:Static loc:Loc.Instance}}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,1,0,0"
+                           Text="{Binding [Tagline], Source={x:Static loc:Loc.Instance}}" />
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Caption}"
+                           Text="{Binding [Mode], Source={x:Static loc:Loc.Instance}}" />
+                <ComboBox x:Name="ModeBox" Width="300" Margin="0,0,12,0" VerticalAlignment="Center"
+                          SelectionChanged="OnModeChanged" />
+                <Button x:Name="BrowserButton" Style="{StaticResource Subtle}" Margin="0,0,4,0" Click="OnToggleBrowser"
+                        Content="{Binding [ShowBrowser], Source={x:Static loc:Loc.Instance}}" />
+                <Button Style="{StaticResource Command}" Tag="&#xE774;" Click="OnToggleLanguage"
+                        Content="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
+                <Button x:Name="SettingsButton" Style="{StaticResource Subtle}" Margin="4,0,0,0" Width="36" Height="36"
+                        Padding="0" Click="OnOpenSettings"
+                        ToolTip="{Binding [Settings], Source={x:Static loc:Loc.Instance}}"
+                        AutomationProperties.Name="{Binding [Settings], Source={x:Static loc:Loc.Instance}}">
+                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="16" />
+                </Button>
+                <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsButton}" Placement="Bottom"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="6">
+                    <Border Background="{StaticResource Popup}" BorderBrush="{StaticResource EdgeStrong}" BorderThickness="1"
+                            CornerRadius="10" Padding="18,16" Width="340">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionTitle}"
+                                       Text="{Binding [Updates], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,4,0,10" />
+                            <CheckBox x:Name="AutoUpdateBox" Checked="OnAutoUpdateChanged" Unchecked="OnAutoUpdateChanged">
+                                <TextBlock TextWrapping="Wrap"
+                                           Text="{Binding [AutoUpdate], Source={x:Static loc:Loc.Instance}}" />
+                            </CheckBox>
+                            <DockPanel Margin="0,12,0,0">
+                                <Button x:Name="CheckNowButton" DockPanel.Dock="Left" Click="OnCheckNow"
+                                        Content="{Binding [CheckNow], Source={x:Static loc:Loc.Instance}}" />
+                                <TextBlock x:Name="UpdateCheckText" Style="{StaticResource Caption}" Margin="12,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Update notice -->
+        <Border x:Name="UpdateBar" Grid.Row="1" Visibility="Collapsed" Margin="16,0,16,12" Padding="16,8,10,8"
+                Background="{StaticResource AccentSoft}" BorderBrush="#550866FF" BorderThickness="1" CornerRadius="10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                           Foreground="#6AA3FF" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource Muted}"
-                               Text="{Binding [Mode], Source={x:Static loc:Loc.Instance}}" />
-                    <ComboBox x:Name="ModeBox" Width="210" Margin="0,0,10,0" VerticalAlignment="Center"
-                              SelectionChanged="OnModeChanged" />
-                    <Button x:Name="BrowserButton" Margin="0,0,6,0" Click="OnToggleBrowser"
-                            Content="{Binding [ShowBrowser], Source={x:Static loc:Loc.Instance}}" />
-                    <Button Margin="0" Click="OnToggleLanguage"
-                            Content="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
+                    <Button x:Name="WhatsNewButton" Style="{StaticResource Subtle}" Click="OnWhatsNew"
+                            Content="{Binding [Upd_WhatsNew], Source={x:Static loc:Loc.Instance}}" />
+                    <Button x:Name="LaterButton" Style="{StaticResource Subtle}" Margin="4,0" Click="OnUpdateLater"
+                            Content="{Binding [Upd_Later], Source={x:Static loc:Loc.Instance}}" />
+                    <Button x:Name="UpdateNowButton" Style="{StaticResource Primary}" MinHeight="34" FontSize="13"
+                            Padding="18,0" Click="OnUpdateNow"
+                            Content="{Binding [Upd_Now], Source={x:Static loc:Loc.Instance}}" />
                 </StackPanel>
+                <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" />
             </DockPanel>
         </Border>
 
         <!-- Main area -->
-        <Grid Grid.Row="1" Margin="12">
+        <Grid Grid.Row="2" Margin="16,0,16,16">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="360" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="270" />
+                <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
 
-            <!-- Settings column -->
-            <Border Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="10" Padding="14">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Label}" Margin="0,0,0,4"
+            <!-- Create panel -->
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,18,14,20">
+                    <StackPanel Margin="0,0,6,0">
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,10"
                                    Text="{Binding [Prompt], Source={x:Static loc:Loc.Instance}}" />
-                        <TextBox x:Name="PromptBox" Height="110" TextWrapping="Wrap" AcceptsReturn="True"
+                        <TextBox x:Name="PromptBox" Style="{StaticResource Composer}" Height="148"
+                                 TextWrapping="Wrap" AcceptsReturn="True"
                                  VerticalScrollBarVisibility="Auto" FlowDirection="LeftToRight"
                                  PreviewKeyDown="OnPromptKeyDown" />
-                        <TextBlock Style="{StaticResource Label}" Margin="0,3,0,0" FontSize="11"
-                                   Text="{Binding [PromptHint], Source={x:Static loc:Loc.Instance}}" />
-
-                        <TextBlock Style="{StaticResource Label}"
-                                   Text="{Binding [Negative], Source={x:Static loc:Loc.Instance}}" />
-                        <TextBox x:Name="NegativeBox" Height="52" TextWrapping="Wrap" AcceptsReturn="False"
-                                 FlowDirection="LeftToRight" />
-
-                        <TextBlock Style="{StaticResource Label}"
-                                   Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
-                        <ComboBox x:Name="StyleBox" DisplayMemberPath="Name" />
-
-                        <TextBlock Style="{StaticResource Label}"
-                                   Text="{Binding [Resolution], Source={x:Static loc:Loc.Instance}}" />
-                        <ComboBox x:Name="ResolutionBox" />
-
-                        <TextBlock Style="{StaticResource Label}"
-                                   Text="{Binding [Guidance], Source={x:Static loc:Loc.Instance}}" />
-                        <DockPanel>
-                            <TextBlock x:Name="GuidanceValue" DockPanel.Dock="Right" Width="34" TextAlignment="Center"
-                                       VerticalAlignment="Center" />
-                            <Slider x:Name="GuidanceSlider" Minimum="1" Maximum="30" TickFrequency="0.5"
-                                    IsSnapToTickEnabled="True" Value="7" ValueChanged="OnGuidanceChanged" />
+                        <DockPanel Margin="2,8,2,0">
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Margin="8,0,0,0"
+                                       Text="{Binding [ShortcutHint], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Style="{StaticResource Caption}"
+                                       Text="{Binding [PromptHint], Source={x:Static loc:Loc.Instance}}" />
                         </DockPanel>
+
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="GenerateButton" Style="{StaticResource Primary}" Click="OnGenerate"
+                                    Content="{Binding [Generate], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource Subtle}" MinHeight="44"
+                                    Margin="8,0,0,0" Padding="16,0" IsEnabled="False" Click="OnCancel"
+                                    Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+                        </Grid>
+                        <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" Margin="12,10,12,0" />
+
+                        <Border Height="1" Background="{StaticResource Edge}" Margin="0,22,0,16" />
+                        <TextBlock Style="{StaticResource SectionTitle}"
+                                   Text="{Binding [Options], Source={x:Static loc:Loc.Instance}}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource Label}"
+                                           Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBox x:Name="StyleBox" DisplayMemberPath="Name" MaxDropDownHeight="360" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource Label}"
+                                           Text="{Binding [Resolution], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBox x:Name="ResolutionBox" />
+                            </StackPanel>
+                        </Grid>
+
+                        <DockPanel Margin="0,14,0,0">
+                            <TextBlock x:Name="GuidanceValue" DockPanel.Dock="Right" MinWidth="28" TextAlignment="Right"
+                                       FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="8,0,0,6" />
+                            <TextBlock Style="{StaticResource Label}" Margin="0,0,0,2"
+                                       Text="{Binding [Guidance], Source={x:Static loc:Loc.Instance}}" />
+                        </DockPanel>
+                        <Slider x:Name="GuidanceSlider" Minimum="1" Maximum="30" TickFrequency="0.5"
+                                IsSnapToTickEnabled="True" Value="7" ValueChanged="OnGuidanceChanged" />
 
                         <TextBlock Style="{StaticResource Label}"
                                    Text="{Binding [Seed], Source={x:Static loc:Loc.Instance}}" />
                         <DockPanel>
-                            <CheckBox x:Name="RandomSeedBox" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                            <CheckBox x:Name="RandomSeedBox" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
                                       IsChecked="True" Checked="OnRandomSeedChanged" Unchecked="OnRandomSeedChanged"
                                       Content="{Binding [RandomSeed], Source={x:Static loc:Loc.Instance}}" />
                             <TextBox x:Name="SeedBox" IsEnabled="False" FlowDirection="LeftToRight" />
                         </DockPanel>
 
-                        <CheckBox x:Name="RemoveBgBox"
+                        <CheckBox x:Name="RemoveBgBox" Margin="0,12,0,0"
                                   Content="{Binding [RemoveBg], Source={x:Static loc:Loc.Instance}}" />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-                            <Button x:Name="GenerateButton" Style="{StaticResource Primary}" Click="OnGenerate"
-                                    Content="{Binding [Generate], Source={x:Static loc:Loc.Instance}}" />
-                            <Button x:Name="CancelButton" IsEnabled="False" Click="OnCancel"
-                                    Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
-                        </StackPanel>
-                        <ProgressBar x:Name="Busy" Height="4" IsIndeterminate="True" Visibility="Collapsed" Margin="0,4,0,0" />
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Negative], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBox x:Name="NegativeBox" Height="64" TextWrapping="Wrap" AcceptsReturn="False"
+                                 VerticalContentAlignment="Top" FlowDirection="LeftToRight" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
 
-            <!-- Preview column -->
-            <Border Grid.Column="1" Background="{StaticResource Panel}" CornerRadius="10" Margin="12,0" Padding="12">
+            <!-- Preview -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="16,0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{StaticResource Muted}" FontSize="15"
-                               Text="{Binding [EmptyPreview], Source={x:Static loc:Loc.Instance}}" />
-                    <Image x:Name="Preview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <WrapPanel Grid.Row="1" Margin="0,10,0,0" HorizontalAlignment="Center">
-                        <Button x:Name="SaveButton" IsEnabled="False" Click="OnSaveAs"
-                                Content="{Binding [SaveAs], Source={x:Static loc:Loc.Instance}}" />
-                        <Button x:Name="CopyButton" IsEnabled="False" Click="OnCopyImage"
-                                Content="{Binding [CopyImage], Source={x:Static loc:Loc.Instance}}" />
-                        <Button x:Name="CopyLinkButton" IsEnabled="False" Click="OnCopyLink"
-                                Content="{Binding [CopyLink], Source={x:Static loc:Loc.Instance}}" />
-                        <Button Click="OnOpenFolder"
-                                Content="{Binding [OpenFolder], Source={x:Static loc:Loc.Instance}}" />
-                    </WrapPanel>
+                    <Border Background="{StaticResource Canvas}" CornerRadius="11,11,0,0">
+                        <Grid>
+                            <StackPanel x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="&#xEB9F;" FontFamily="{StaticResource IconFont}" FontSize="44"
+                                           Foreground="#4D525B" HorizontalAlignment="Center" />
+                                <TextBlock Margin="0,14,0,0" Foreground="{StaticResource Muted}" FontSize="15"
+                                           HorizontalAlignment="Center"
+                                           Text="{Binding [EmptyPreview], Source={x:Static loc:Loc.Instance}}" />
+                            </StackPanel>
+                            <Image x:Name="Preview" Margin="24" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="8">
+                        <WrapPanel HorizontalAlignment="Center">
+                            <Button x:Name="SaveButton" Style="{StaticResource Command}" Tag="&#xE74E;" IsEnabled="False"
+                                    Click="OnSaveAs" Content="{Binding [SaveAs], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="CopyButton" Style="{StaticResource Command}" Tag="&#xE8C8;" IsEnabled="False"
+                                    Click="OnCopyImage" Content="{Binding [CopyImage], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="CopyLinkButton" Style="{StaticResource Command}" Tag="&#xE71B;" IsEnabled="False"
+                                    Click="OnCopyLink" Content="{Binding [CopyLink], Source={x:Static loc:Loc.Instance}}" />
+                            <Button Style="{StaticResource Command}" Tag="&#xE838;"
+                                    Click="OnOpenFolder" Content="{Binding [OpenFolder], Source={x:Static loc:Loc.Instance}}" />
+                        </WrapPanel>
+                    </Border>
                 </Grid>
             </Border>
 
-            <!-- History column -->
-            <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="10" Padding="10">
+            <!-- History -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12,16,8,12">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="2,0,2,8">
-                        <Button DockPanel.Dock="Right" Margin="0" Padding="8,3" FontSize="11" Click="OnClearHistory"
+                    <DockPanel DockPanel.Dock="Top" Margin="8,0,4,10">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Subtle}" FontSize="12" Foreground="{StaticResource Muted}"
+                                Click="OnClearHistory"
                                 Content="{Binding [ClearHistory], Source={x:Static loc:Loc.Instance}}" />
-                        <TextBlock FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"
+                        <TextBlock Style="{StaticResource SectionTitle}" VerticalAlignment="Center"
                                    Text="{Binding [History], Source={x:Static loc:Loc.Instance}}" />
                     </DockPanel>
-                    <ListBox x:Name="HistoryList" Background="Transparent" BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             SelectionChanged="OnHistorySelected">
-                        <ListBox.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Click="OnUseSettings"
-                                          Header="{Binding [UseSettings], Source={x:Static loc:Loc.Instance}}" />
-                                <MenuItem Click="OnDeleteItem"
-                                          Header="{Binding [Delete], Source={x:Static loc:Loc.Instance}}" />
-                            </ContextMenu>
-                        </ListBox.ContextMenu>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,3">
-                                    <Border DockPanel.Dock="Left" Width="56" Height="56" CornerRadius="6" ClipToBounds="True"
-                                            Background="#111" Margin="0,0,8,0">
-                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
-                                    </Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Prompt}" TextTrimming="CharacterEllipsis" MaxWidth="160"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left" />
-                                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource Muted}" FontSize="11" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Grid>
+                        <TextBlock Margin="8,4" TextAlignment="Center"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                                   Text="{Binding [HistoryEmpty], Source={x:Static loc:Loc.Instance}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasItems, ElementName=HistoryList}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ListBox x:Name="HistoryList" Background="Transparent" BorderThickness="0" Padding="0"
+                                 ItemContainerStyle="{StaticResource HistoryItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectionChanged="OnHistorySelected">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Click="OnUseSettings"
+                                              Header="{Binding [UseSettings], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem Click="OnDeleteItem"
+                                              Header="{Binding [Delete], Source={x:Static loc:Loc.Instance}}" />
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="8" Margin="4,0,12,0"
+                                                Background="{StaticResource Canvas}">
+                                            <Border CornerRadius="8">
+                                                <Border.Background>
+                                                    <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                                </Border.Background>
+                                            </Border>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Prompt}" TextTrimming="CharacterEllipsis"
+                                                       FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                                       FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
                 </DockPanel>
             </Border>
         </Grid>
 
         <!-- Browser panel: kept 1px tall when hidden so the page keeps running normally -->
-        <Border Grid.Row="2" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0">
-            <wv2:WebView2 x:Name="Browser" FlowDirection="LeftToRight" DefaultBackgroundColor="#15171C" />
+        <Border Grid.Row="3" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0">
+            <wv2:WebView2 x:Name="Browser" FlowDirection="LeftToRight" DefaultBackgroundColor="#141517" />
         </Border>
 
         <!-- Status bar -->
-        <Border Grid.Row="3" Background="{StaticResource Panel}" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="14,6">
+        <Border Grid.Row="4" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="20,7">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="11" MaxWidth="520"
-                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" FontSize="11" MaxWidth="560"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0,0,0"
                            Text="{Binding [Disclaimer], Source={x:Static loc:Loc.Instance}}"
                            ToolTip="{Binding [Disclaimer], Source={x:Static loc:Loc.Instance}}" />
-                <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
             </DockPanel>
         </Border>
     </Grid>
