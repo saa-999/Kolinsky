@@ -90,6 +90,62 @@ opens the app again. Your history and settings stay as they are.
 To turn automatic checks off, or to check right away, click the gear button at
 the top right.
 
+## Use Kolinsky from AI apps (MCP)
+
+Kolinsky comes with an MCP server, `Kolinsky.Mcp.exe`, in the same folder as
+`Kolinsky.exe`. With it, apps that support the Model Context Protocol, such as
+Claude Desktop and VS Code, can make images with Kolinsky and get them back in
+the chat.
+
+To set it up:
+
+1. Click the gear button at the top right and turn on "Let AI apps use
+   Kolinsky". It is off until you turn it on.
+2. Click "Copy for Claude Desktop" or "Copy for VS Code". This copies a ready
+   config with the right path to `Kolinsky.Mcp.exe`.
+3. Paste it into the app's MCP config and restart that app.
+   - Claude Desktop: Settings, Developer, Edit Config, then paste into
+     `claude_desktop_config.json`. If the file already has an `mcpServers`
+     section, add only the `"kolinsky"` entry to it.
+   - VS Code: paste into `.vscode/mcp.json` in your project, or run
+     "MCP: Open User Configuration" to use it in every project.
+
+The config Claude Desktop needs looks like this, with your own path:
+
+```json
+{
+  "mcpServers": {
+    "kolinsky": {
+      "command": "C:\\Users\\you\\Documents\\Kolinsky\\Kolinsky.Mcp.exe"
+    }
+  }
+}
+```
+
+The AI app then has four tools:
+
+| Tool | What it does |
+| --- | --- |
+| `generate_image` | Makes an image from a description. Takes the same options as the window: style, size, guidance, seed, things to avoid and transparent background. |
+| `list_styles` | Lists the style names `generate_image` accepts. |
+| `list_history` | Lists your most recent images. |
+| `get_image` | Returns one image from your history. |
+
+How it works:
+
+- If Kolinsky is closed, the first image request opens it, minimized. It
+  stays open after that, and you can close it whenever you like.
+- Images made this way are saved to your history like any other, and the
+  status bar shows which app asked for them.
+- The limits are shared with the window: one image every 8 seconds and 40 an
+  hour in total. When the limit is reached, the AI app is told how long to wait.
+- If the page wants you to confirm you're human, Kolinsky comes to the front
+  and opens the browser. Finish the check there and ask the AI app to try again.
+- Kolinsky makes one image at a time. A request that arrives while it is busy
+  gets an error instead of waiting in line.
+- While the setting is off, every tool answers with a message that says where
+  to turn it on.
+
 ## Language
 
 The button with the globe switches between Arabic and English. The layout
@@ -109,6 +165,14 @@ the connection in the top menu.
 The update opens a web page instead of installing: the app is in a folder it
 can't write to. Move the folder somewhere in your user folder, or download the
 new zip yourself.
+
+The AI app says Kolinsky didn't respond: open Kolinsky, check that "Let AI
+apps use Kolinsky" is on in the gear menu, and check that `Kolinsky.exe` and
+`Kolinsky.Mcp.exe` are in the same folder.
+
+"The last update couldn't replace Kolinsky's files": something had a file in
+the Kolinsky folder open while the update ran. Close other programs that use
+that folder, such as an AI app running `Kolinsky.Mcp.exe`, and update again.
 
 Still stuck? [Open an issue](https://github.com/saa-999/Kolinsky/issues/new/choose)
 and say what you did, what you expected and what happened.

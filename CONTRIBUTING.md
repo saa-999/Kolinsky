@@ -28,6 +28,9 @@ Run the app from `src/Kolinsky/bin/Debug/net8.0-windows/Kolinsky.exe`, or open
   so it can be tested.
 - `src/Kolinsky` is the WPF app: the window, the theme in `App.xaml`, the
   WebView2 bridge to perchance.org and the updater.
+- `src/Kolinsky.Mcp` is the MCP server (`Kolinsky.Mcp.exe`). MCP clients start
+  it over stdio; it forwards image requests to the running app over a named
+  pipe (`McpPipe` in the core library, `Services/McpHost.cs` in the app).
 - `tests/Kolinsky.Core.Tests` has the xUnit tests for the core library.
 
 ## Rules for changes
