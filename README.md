@@ -63,14 +63,19 @@ community.
 | 🔄 **Updates itself** | Checks for a new version once a day and installs it in one click. |
 | 🌐 **English and العربية** | Switch the language from the top of the window. |
 
-## Quick start
+## Install
 
-1. Download `Kolinsky-win-x64-<version>.zip` from the
-   [latest release](https://github.com/saa-999/Kolinsky/releases/latest).
-2. Unzip it into a folder in your user folder, for example `Documents\Kolinsky`
-   (not `Program Files`, or updates can't replace the files).
-3. Run `Kolinsky.exe`, type a description and press **Generate**
-   (or <kbd>Ctrl</kbd> + <kbd>Enter</kbd>).
+1. Download the zip from the [latest release](https://github.com/saa-999/Kolinsky/releases/latest).
+2. Unzip it into a folder in Documents.
+3. Open `Kolinsky.exe`.
+
+That's it. Type what you want to see and press **Generate**.
+
+### Use it from Claude Desktop or VS Code
+
+1. In Kolinsky, click the gear at the top right and turn on "Let AI apps use Kolinsky".
+2. Click "Copy for Claude Desktop" (or "Copy for VS Code").
+3. Paste it into the app's MCP config and restart the app.
 
 ### Requirements
 
