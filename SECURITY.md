@@ -31,6 +31,19 @@ Knowing this helps you judge whether something is a real problem.
 - To install an update, the app writes a small script to the temp folder,
   closes, and the script copies the new files over the old ones and starts the
   app again.
+- The MCP server is off until you turn it on. When it's on, the app listens on a
+  named pipe for `Kolinsky.Mcp.exe`. The pipe is not on the network: only
+  programs running as your Windows user can open it, and its name includes
+  your user SID so other accounts on the same PC get their own. Messages are
+  length-prefixed JSON capped at 1 MB, and the app drops anything it doesn't
+  understand.
+- Requests that come through MCP go through the same checks and the same limit
+  as the window (8 seconds between images, 40 an hour in total) and use the
+  same default list of things to avoid. An MCP client can read images only
+  from your Kolinsky history, by id, never by file path.
+- Before installing an update, the app asks connected `Kolinsky.Mcp.exe`
+  processes to exit, and the update script stops any that still run from the
+  app folder so their file can be replaced.
 - Images, history, settings and browser data are stored only on your computer,
   in `%LOCALAPPDATA%\Kolinsky`.
 - The app has no accounts and no analytics, and sends nothing about you

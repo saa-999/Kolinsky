@@ -59,6 +59,7 @@ community.
 | 🎲 **Seeds** | Reuse a seed to get a similar image again. |
 | 🪟 **Transparent background** | Get a cut-out image, ready for stickers, icons and designs. |
 | 🕘 **History** | Every image is kept. Save it, copy it, or reuse its settings. |
+| 🤖 **Works with AI apps** | Claude Desktop, VS Code and other MCP apps can make images with Kolinsky. [Set it up](docs/USAGE.md#use-kolinsky-from-ai-apps-mcp). |
 | 🔄 **Updates itself** | Checks for a new version once a day and installs it in one click. |
 | 🌐 **English and العربية** | Switch the language from the top of the window. |
 
@@ -105,6 +106,15 @@ appears at the top of the window and <b>Update now</b> installs it and
 restarts the app. The download is checked against the SHA-256 checksum GitHub
 publishes before anything is replaced. You can turn the check off with the gear
 button at the top right.
+</details>
+
+<details>
+<summary><b>Can I use it from Claude Desktop or VS Code?</b></summary>
+<br>
+Yes. Kolinsky ships with an MCP server. Turn on <b>Let AI apps use Kolinsky</b>
+in the gear menu, copy the setup for your app and paste it into the app's MCP
+config. The <a href="docs/USAGE.md#use-kolinsky-from-ai-apps-mcp">user guide</a>
+has the steps. AI apps follow the same limits as the window.
 </details>
 
 <details>

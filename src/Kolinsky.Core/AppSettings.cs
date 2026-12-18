@@ -32,6 +32,9 @@ public sealed class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public DateTimeOffset? LastUpdateCheck { get; set; }
 
+    /// <summary>Let MCP clients such as Claude Desktop make images through the app. Off until the user turns it on.</summary>
+    public bool McpEnabled { get; set; }
+
     public void Normalize()
     {
         if (SettingsVersion < 2)

@@ -123,13 +123,19 @@ public sealed class Updater : IDisposable
         // swap script, kept outside the work folder so it can delete the folder
         var script = Path.Combine(Path.GetTempPath(), $"Kolinsky-update-{info.Tag}.cmd");
         var pid = Environment.ProcessId;
+        var folderForPowerShell = AppFolder.TrimEnd('\\').Replace("'", "''");
         var lines = new[]
         {
             "@echo off",
             "chcp 65001 >nul",
             ":wait",
             $"tasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul && (timeout /t 1 /nobreak >nul & goto wait)",
-            $"robocopy \"{newFiles}\" \"{AppFolder}\" /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul",
+            // An MCP client may still run Kolinsky.Mcp.exe from this folder, which locks the file.
+            "powershell -NoProfile -NonInteractive -Command \"Get-Process Kolinsky.Mcp -ErrorAction SilentlyContinue | " +
+                $"Where-Object {{ $_.Path -like '{folderForPowerShell}\\*' }} | Stop-Process -Force\" >nul 2>nul",
+            $"robocopy \"{newFiles}\" \"{AppFolder}\" /E /R:10 /W:1 /NFL /NDL /NJH /NJS /NP >nul",
+            // robocopy returns 8 or more when some files could not be copied. The app shows this note on its next start.
+            $"if errorlevel 8 echo robocopy exit code %errorlevel% > \"{AppPaths.UpdateErrorFile}\"",
             $"start \"\" \"{Path.Combine(AppFolder, "Kolinsky.exe")}\"",
             $"rd /s /q \"{work}\"",
             "(goto) 2>nul & del \"%~f0\"",

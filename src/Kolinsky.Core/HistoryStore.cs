@@ -55,6 +55,27 @@ public sealed class HistoryStore
         }
     }
 
+    /// <summary>
+    /// Reads the saved list without changing anything on disk, for other processes such as the
+    /// MCP server. Returns an empty list when the index is missing, locked or half written.
+    /// </summary>
+    public static IReadOnlyList<HistoryItem> ReadOnlySnapshot(string folder)
+    {
+        var index = Path.Combine(folder, IndexName);
+        try
+        {
+            using var stream = new FileStream(index, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var list = JsonSerializer.Deserialize<List<HistoryItem>>(stream, JsonOptions) ?? new();
+            return list.Where(i => !string.IsNullOrEmpty(i.FileName) && File.Exists(Path.Combine(folder, Path.GetFileName(i.FileName))))
+                       .OrderByDescending(i => i.CreatedAt)
+                       .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return Array.Empty<HistoryItem>();
+        }
+    }
+
     /// <summary>Writes the image file and adds it to the top of the list.</summary>
     public HistoryItem Add(GenerationOptions options, GenerationResult result, byte[] imageBytes, string extension)
     {

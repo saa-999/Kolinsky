@@ -37,6 +37,20 @@ jobs:
           -p:Version=${{ steps.version.outputs.value }}
           -o publish/Kolinsky
 
+      - name: Publish MCP server into the same folder
+        run: >
+          dotnet publish src/Kolinsky.Mcp/Kolinsky.Mcp.csproj -c Release -r win-x64
+          --self-contained false
+          -p:Version=${{ steps.version.outputs.value }}
+          -o publish/Kolinsky
+
+      - name: Check both programs are in the zip folder
+        shell: pwsh
+        run: |
+          foreach ($exe in 'Kolinsky.exe', 'Kolinsky.Mcp.exe') {
+            if (-not (Test-Path "publish/Kolinsky/$exe")) { throw "$exe is missing from the publish folder" }
+          }
+
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path publish/Kolinsky/* -DestinationPath Kolinsky-win-x64-${{ github.ref_name }}.zip

@@ -20,9 +20,8 @@ public partial class MainWindow : Window
     private const double BrowserOpenHeight = 340;
     private const int AutoShowBrowserAfterSeconds = 30;
 
-    private static readonly string DataFolder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kolinsky");
-    private static readonly string SettingsPath = Path.Combine(DataFolder, "settings.json");
+    private static readonly string DataFolder = AppPaths.DataFolder;
+    private static readonly string SettingsPath = AppPaths.SettingsFile;
 
     private readonly AppSettings _settings;
     private readonly HistoryStore _history;
@@ -39,6 +38,11 @@ public partial class MainWindow : Window
     private bool _autoOpenedBrowser;
     private bool _loadingUi;
     private HistoryRow? _current;
+
+    // MCP: the pipe server, the name of the AI app whose image is being made, and a signal for "browser ready"
+    private McpHost? _mcp;
+    private string? _mcpClient;
+    private readonly TaskCompletionSource _browserReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private Loc L => Loc.Instance;
 
@@ -59,6 +63,12 @@ public partial class MainWindow : Window
         HistoryList.ItemsSource = _rows;
         AutoUpdateBox.IsChecked = _settings.AutoCheckUpdates;
         RefreshUpdateTexts();
+
+        // Started by Kolinsky.Mcp.exe: stay out of the way until the user is needed.
+        if (Environment.GetCommandLineArgs().Contains(AppPaths.FromMcpSwitch))
+            WindowState = WindowState.Minimized;
+        McpBox.IsChecked = _settings.McpEnabled;
+        ApplyMcpState();
     }
 
     // ---------- start-up ----------
@@ -88,8 +98,20 @@ public partial class MainWindow : Window
         foreach (var item in _history.Items)
             _rows.Add(new HistoryRow(item, _history.PathOf(item)));
 
+        ShowLastUpdateError();
         _ = AutoCheckForUpdatesAsync();
         await StartBrowserAsync();
+    }
+
+    /// <summary>The update script leaves a note when it couldn't copy the new files.</summary>
+    private void ShowLastUpdateError()
+    {
+        if (!File.Exists(AppPaths.UpdateErrorFile)) return;
+        try { File.Delete(AppPaths.UpdateErrorFile); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        UpdateText.Text = L["Upd_CopyFailed"];
+        UpdateBar.Visibility = Visibility.Visible;
+        UpdateNowButton.Visibility = Visibility.Collapsed;
     }
 
     // ---------- updates ----------
@@ -137,6 +159,7 @@ public partial class MainWindow : Window
     {
         if (_updater.Latest == null) return;
         UpdateText.Text = L.Format("Upd_Available", _updater.Latest.VersionText);
+        UpdateNowButton.Visibility = Visibility.Visible;
         UpdateBar.Visibility = Visibility.Visible;
     }
 
@@ -178,6 +201,8 @@ public partial class MainWindow : Window
             UpdateText.Text = L.Format("Upd_Downloading", 0);
             await _updater.PrepareInstallAsync(latest, progress, CancellationToken.None);
             UpdateText.Text = L["Upd_Restarting"];
+            // A running Kolinsky.Mcp.exe would keep its file locked during the swap.
+            if (_mcp != null) await _mcp.ShutdownClientsAsync(TimeSpan.FromSeconds(5));
             await Task.Delay(400);
             Application.Current.Shutdown();
         }
@@ -203,6 +228,7 @@ public partial class MainWindow : Window
             };
             await _bridge.InitializeAsync(Path.Combine(DataFolder, "webview"), _settings.Mode);
             SetStatus(L["Status_Ready"]);
+            _browserReady.TrySetResult();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -317,17 +343,29 @@ public partial class MainWindow : Window
         _settings.LastOptions = options.Clone();
         SaveSettings();
 
+        await RunGenerationAsync(options, CancellationToken.None);
+    }
+
+    private enum Outcome { Done, Failed, TimedOut, Cancelled, Error }
+
+    /// <summary>
+    /// Makes one image and adds it to the history. Shared by the Generate button and MCP requests;
+    /// the caller has already checked the options, the throttle and that the bridge is free.
+    /// </summary>
+    private async Task<(Outcome Outcome, HistoryItem? Item, string? Detail)> RunGenerationAsync(
+        GenerationOptions options, CancellationToken external)
+    {
         _throttle.Record();
-        _cts = new CancellationTokenSource();
+        _cts = CancellationTokenSource.CreateLinkedTokenSource(external);
         SetBusy(true);
 
         try
         {
-            var result = await _bridge.GenerateAsync(options, TimeSpan.FromSeconds(_settings.TimeoutSeconds), _cts.Token);
+            var result = await _bridge!.GenerateAsync(options, TimeSpan.FromSeconds(_settings.TimeoutSeconds), _cts.Token);
             if (!result.Ok)
             {
                 SetStatus(L.Format("Status_Failed", result.Error ?? "?"));
-                return;
+                return (Outcome.Failed, null, result.Error);
             }
 
             _clock.Stop();
@@ -341,20 +379,24 @@ public partial class MainWindow : Window
             HistoryList.SelectedItem = row; // shows it in the preview
 
             if (_autoOpenedBrowser) SetBrowserOpen(false);
-            SetStatus(L["Status_Done"]);
+            SetStatus(_mcpClient != null ? L.Format("Mcp_Done", _mcpClient) : L["Status_Done"]);
+            return (Outcome.Done, item, null);
         }
         catch (TimeoutException)
         {
             SetBrowserOpen(true);
             SetStatus(L["Status_TimedOut"]);
+            return (Outcome.TimedOut, null, null);
         }
         catch (OperationCanceledException)
         {
             SetStatus(L["Status_Cancelled"]);
+            return (Outcome.Cancelled, null, null);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             SetStatus(L.Format("Status_Error", ex.Message));
+            return (Outcome.Error, null, ex.Message);
         }
         finally
         {
@@ -362,6 +404,133 @@ public partial class MainWindow : Window
             _cts?.Dispose();
             _cts = null;
         }
+    }
+
+    // ---------- MCP ----------
+
+    private void OnMcpChanged(object sender, RoutedEventArgs e)
+    {
+        _settings.McpEnabled = McpBox.IsChecked == true;
+        SaveSettings();
+        ApplyMcpState();
+    }
+
+    /// <summary>Starts or stops the pipe server to match the setting.</summary>
+    private void ApplyMcpState()
+    {
+        if (_settings.McpEnabled && _mcp == null)
+        {
+            _mcp = new McpHost((request, client, ct) =>
+                Dispatcher.InvokeAsync(() => GenerateForMcpAsync(request, client, ct)).Task.Unwrap());
+            _mcp.Start();
+            if (!_mcp.IsServing) { _mcp.Dispose(); _mcp = null; }
+        }
+        else if (!_settings.McpEnabled && _mcp != null)
+        {
+            _mcp.Dispose();
+            _mcp = null;
+        }
+
+        McpSetupPanel.Visibility = _settings.McpEnabled ? Visibility.Visible : Visibility.Collapsed;
+        McpStatusText.Text = !_settings.McpEnabled ? ""
+            : _mcp == null ? L["Mcp_OtherWindow"]
+            : File.Exists(McpExePath) ? L["Mcp_On"]
+            : L["Mcp_ExeMissing"];
+    }
+
+    private static string McpExePath => Path.Combine(AppContext.BaseDirectory, McpSetup.ExeName);
+
+    private void OnCopyClaudeSetup(object sender, RoutedEventArgs e) =>
+        CopySetup(McpSetup.ClaudeDesktop(McpExePath), "Mcp_CopiedClaude");
+
+    private void OnCopyVsCodeSetup(object sender, RoutedEventArgs e) =>
+        CopySetup(McpSetup.VsCode(McpExePath), "Mcp_CopiedVsCode");
+
+    private void CopySetup(string json, string doneKey)
+    {
+        if (!File.Exists(McpExePath))
+        {
+            McpStatusText.Text = L["Mcp_ExeMissing"];
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(json);
+            McpStatusText.Text = L[doneKey];
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            McpStatusText.Text = L["Mcp_ClipboardBusy"];
+        }
+    }
+
+    /// <summary>
+    /// Runs one image request from Kolinsky.Mcp.exe on the UI thread. Error texts are English
+    /// because they go to the AI app, not to the person looking at this window.
+    /// </summary>
+    private async Task<PipeMessage> GenerateForMcpAsync(ImageRequest request, string client, CancellationToken ct)
+    {
+        static PipeMessage Fail(string text) => new() { Type = McpPipe.Error, Error = text };
+
+        var options = request.ToOptions(out var errors);
+        if (options == null) return Fail(string.Join(" ", errors));
+        if (_updating) return Fail("Kolinsky is installing an update. Try again in a minute.");
+
+        if (_bridge == null)
+        {
+            await Task.WhenAny(_browserReady.Task, Task.Delay(TimeSpan.FromSeconds(45), ct));
+            if (_bridge == null || !_browserReady.Task.IsCompleted)
+                return Fail("Kolinsky couldn't start its built-in browser. Open the Kolinsky window to see the error.");
+        }
+        if (_bridge.IsBusy || _cts != null)
+            return Fail("Kolinsky is already making an image. Try again when it finishes.");
+
+        var wait = _throttle.TimeUntilAllowed();
+        if (wait > TimeSpan.Zero)
+            return Fail(wait > TimeSpan.FromMinutes(1)
+                ? $"Kolinsky's hourly limit of {_settings.MaxPerHour} images is reached. The next image can be made in {Math.Ceiling(wait.TotalMinutes)} minutes."
+                : $"Wait {Math.Ceiling(wait.TotalSeconds)} seconds before the next image.");
+
+        _mcpClient = client;
+        try
+        {
+            var (outcome, item, detail) = await RunGenerationAsync(options, ct);
+            return outcome switch
+            {
+                Outcome.Done when item != null => new PipeMessage
+                {
+                    Type = McpPipe.Result,
+                    Image = new ImageReply
+                    {
+                        HistoryId = item.Id,
+                        FilePath = _history.PathOf(item),
+                        Seed = item.Seed,
+                        RemoteUrl = item.RemoteUrl,
+                    },
+                },
+                Outcome.TimedOut => FailTimedOut(),
+                Outcome.Cancelled => Fail("The image was cancelled in Kolinsky."),
+                Outcome.Failed => Fail($"The image page refused the request: {detail ?? "no reason given"}."),
+                _ => Fail($"Kolinsky couldn't make the image: {detail ?? "unknown error"}."),
+            };
+        }
+        finally
+        {
+            _mcpClient = null;
+        }
+
+        PipeMessage FailTimedOut()
+        {
+            BringToFront();
+            return Fail("The image page didn't answer in time. It may be asking to confirm you're human: " +
+                        "finish the check in the Kolinsky window, then try again.");
+        }
+    }
+
+    private void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
     }
 
     private void OnCancel(object sender, RoutedEventArgs e)
@@ -396,10 +565,14 @@ public partial class MainWindow : Window
         {
             _autoOpenedBrowser = true;
             SetBrowserOpen(true);
+            // An AI app is waiting and the page may need a human: show the window.
+            if (_mcpClient != null) BringToFront();
         }
         SetStatus(_autoOpenedBrowser && seconds < AutoShowBrowserAfterSeconds + 10
             ? L["Status_CheckBrowser"]
-            : L.Format("Status_Generating", seconds));
+            : _mcpClient != null
+                ? L.Format("Mcp_Generating", _mcpClient, seconds)
+                : L.Format("Status_Generating", seconds));
     }
 
     // ---------- preview actions ----------
@@ -528,6 +701,7 @@ public partial class MainWindow : Window
         _settings.Language = L.Language;
         FillChoices();
         RefreshUpdateTexts();
+        ApplyMcpState();
         SaveSettings();
     }
 
@@ -590,6 +764,7 @@ public partial class MainWindow : Window
         var current = ReadOptionsQuietly();
         if (current != null) _settings.LastOptions = current;
         SaveSettings();
+        _mcp?.Dispose();
         _bridge?.Dispose();
         _updater.Dispose();
     }
