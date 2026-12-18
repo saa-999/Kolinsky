@@ -16,7 +16,9 @@
 
 <br>
 
-<img src="docs/screenshot.png" width="860" alt="The Kolinsky window: description box and options on the left, the image in the middle, history on the right">
+<img src="docs/demo.gif" width="860" alt="Demo: typing a description, picking the Cinematic style and 768x512 size, pressing Generate, and the image appearing in the window and in the history">
+
+<sub>Real use, no audio. The wait for the image is shown at 12x speed. <a href="docs/demo.mp4">Watch in full quality (MP4)</a></sub>
 
 </div>
 
