@@ -6,6 +6,10 @@
 
 **Free AI image generator for Windows.**<br>Type what you want to see. Get the picture in seconds. No account, no paid plan.
 
+<sub>POWERED BY</sub><br>
+<a href="https://perchance.org"><img src="docs/perchance.png" width="44" alt="Perchance logo"></a><br>
+<a href="https://perchance.org"><b>Perchance</b></a>
+
 [![Latest release](https://img.shields.io/github/v/release/saa-999/Kolinsky?style=flat-square&label=release&color=0a64ff)](https://github.com/saa-999/Kolinsky/releases/latest) [![Downloads](https://img.shields.io/github/downloads/saa-999/Kolinsky/total?style=flat-square&color=2ea043)](https://github.com/saa-999/Kolinsky/releases) [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square)](#requirements) [![.NET 8](https://img.shields.io/badge/.NET-8-512bd4?style=flat-square)](https://dotnet.microsoft.com/download/dotnet/8.0) [![License: MIT](https://img.shields.io/github/license/saa-999/Kolinsky?style=flat-square&color=8250df)](LICENSE)
 
 [**Download**](https://github.com/saa-999/Kolinsky/releases/latest) · [User guide](docs/USAGE.md) · [Report a bug](https://github.com/saa-999/Kolinsky/issues/new/choose) · [Request a feature](https://github.com/saa-999/Kolinsky/issues/new/choose)
@@ -30,6 +34,19 @@ Every picture below was made with Kolinsky.
   <img src="docs/examples/5.png" width="200" alt="Woman in a green summer dress">
   <img src="docs/examples/6.webp" width="200" alt="Woman in workout clothes at a gym">
 </p>
+
+## Powered by Perchance
+
+<a href="https://perchance.org"><img src="docs/perchance.png" width="96" align="right" alt="Perchance logo"></a>
+
+Every image in Kolinsky is made by [Perchance](https://perchance.org), a free
+platform for random generators and AI images. Perchance does the hard part;
+Kolinsky gives it a simple Windows window with styles, sizes, history and
+saving.
+
+Kolinsky is an unofficial app. It is not made by, endorsed by or affiliated
+with Perchance. If you enjoy the images, go and say thanks to the Perchance
+community.
 
 ## Features
 
