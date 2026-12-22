@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -39,10 +40,18 @@ public partial class MainWindow : Window
     private bool _loadingUi;
     private HistoryRow? _current;
 
+    // Several images from one click: the batch's own cancel switch, and which image is being made
+    private CancellationTokenSource? _batchCts;
+    private (int Index, int Count)? _batch;
+
+    // Where a drag of the preview image started
+    private Point? _dragStart;
+
     // MCP: the pipe server, the name of the AI app whose image is being made, and a signal for "browser ready"
     private McpHost? _mcp;
     private string? _mcpClient;
-    private readonly TaskCompletionSource _browserReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    // True when the browser started, false when it couldn't, so a waiting MCP request doesn't sit out its full wait.
+    private readonly TaskCompletionSource<bool> _browserReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private Loc L => Loc.Instance;
 
@@ -61,6 +70,8 @@ public partial class MainWindow : Window
 
         L.Language = _settings.Language;
         HistoryList.ItemsSource = _rows;
+        CollectionViewSource.GetDefaultView(_rows).Filter = o =>
+            o is HistoryRow row && row.Item.Matches(HistorySearchBox.Text);
         AutoUpdateBox.IsChecked = _settings.AutoCheckUpdates;
         RefreshUpdateTexts();
 
@@ -94,13 +105,19 @@ public partial class MainWindow : Window
         ApplyOptions(_settings.LastOptions);
         _loadingUi = false;
 
-        _history.Load();
-        foreach (var item in _history.Items)
-            _rows.Add(new HistoryRow(item, _history.PathOf(item)));
+        // A history problem must never keep the browser from starting.
+        try
+        {
+            _history.Load();
+            foreach (var item in _history.Items)
+                _rows.Add(new HistoryRow(item, _history.PathOf(item)));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { }
 
         ShowLastUpdateError();
         _ = AutoCheckForUpdatesAsync();
         await StartBrowserAsync();
+        if (_history.LoadFailed && _bridge != null) SetStatus(L["Status_HistoryUnreadable"]);
     }
 
     /// <summary>The update script leaves a note when it couldn't copy the new files.</summary>
@@ -181,7 +198,7 @@ public partial class MainWindow : Window
     {
         var latest = _updater.Latest;
         if (latest == null || _updating) return;
-        if (_cts != null)
+        if (_cts != null || _batchCts != null)
         {
             UpdateText.Text = L["Upd_WaitImage"];
             return;
@@ -228,11 +245,12 @@ public partial class MainWindow : Window
             };
             await _bridge.InitializeAsync(Path.Combine(DataFolder, "webview"), _settings.Mode);
             SetStatus(L["Status_Ready"]);
-            _browserReady.TrySetResult();
+            _browserReady.TrySetResult(true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _bridge = null;
+            _browserReady.TrySetResult(false);
             SetStatus(L["Status_InitFailed"] + " (" + ex.Message + ")");
             return;
         }
@@ -251,6 +269,12 @@ public partial class MainWindow : Window
 
         if (ResolutionBox.ItemsSource == null)
             ResolutionBox.ItemsSource = GenerationOptions.Resolutions;
+
+        if (BatchBox.ItemsSource == null)
+        {
+            BatchBox.ItemsSource = Enumerable.Range(1, GenerationOptions.MaxBatch).ToList();
+            BatchBox.SelectedItem = _settings.BatchCount;
+        }
 
         var wasLoading = _loadingUi;
         _loadingUi = true;
@@ -327,23 +351,85 @@ public partial class MainWindow : Window
 
     private async Task GenerateAsync()
     {
-        if (_bridge == null || _bridge.IsBusy) return;
+        if (_bridge == null || _bridge.IsBusy || _cts != null || _batchCts != null || _updating) return;
         var options = ReadOptions();
         if (options == null) return;
 
         var wait = _throttle.TimeUntilAllowed();
         if (wait > TimeSpan.Zero)
         {
-            SetStatus(wait > TimeSpan.FromMinutes(1)
-                ? L.Format("Status_HourCap", Math.Ceiling(wait.TotalMinutes))
-                : L.Format("Status_Wait", Math.Ceiling(wait.TotalSeconds)));
+            SetStatus(WaitText(wait));
             return;
         }
 
+        var count = BatchBox.SelectedItem as int? ?? 1;
         _settings.LastOptions = options.Clone();
+        _settings.BatchCount = count;
         SaveSettings();
 
-        await RunGenerationAsync(options, CancellationToken.None);
+        if (count <= 1)
+        {
+            await RunGenerationAsync(options, CancellationToken.None);
+            return;
+        }
+        await RunBatchAsync(options, count);
+    }
+
+    private string WaitText(TimeSpan wait) => wait > TimeSpan.FromMinutes(1)
+        ? L.Format("Status_HourCap", Math.Ceiling(wait.TotalMinutes))
+        : L.Format("Status_Wait", Math.Ceiling(wait.TotalSeconds));
+
+    /// <summary>
+    /// Makes several images one after another, waiting out the pause between images. Stops at the first
+    /// image that doesn't finish, when the user cancels, or when the hourly limit is reached.
+    /// </summary>
+    private async Task RunBatchAsync(GenerationOptions options, int count)
+    {
+        _batchCts = new CancellationTokenSource();
+        var ct = _batchCts.Token;
+        var made = 0;
+        try
+        {
+            for (var i = 0; i < count; i++)
+            {
+                if (i > 0 && !await WaitForNextImageAsync(i + 1, count, made, ct)) return;
+
+                _batch = (i + 1, count);
+                var (outcome, _, _) = await RunGenerationAsync(options.ForBatchIndex(i), ct);
+                if (outcome != Outcome.Done) return;
+                made++;
+            }
+            SetStatus(L.Format("Batch_Done", made));
+        }
+        finally
+        {
+            _batch = null;
+            _batchCts.Dispose();
+            _batchCts = null;
+            SetBusy(false);
+        }
+    }
+
+    /// <summary>Waits until the next image may start. False when cancelled or when the hourly limit is reached.</summary>
+    private async Task<bool> WaitForNextImageAsync(int number, int count, int made, CancellationToken ct)
+    {
+        while (true)
+        {
+            var wait = _throttle.TimeUntilAllowed();
+            if (wait <= TimeSpan.Zero) return !ct.IsCancellationRequested;
+            if (wait > TimeSpan.FromMinutes(1))
+            {
+                SetStatus(L.Format("Batch_HourCap", made));
+                return false;
+            }
+            SetStatus(L.Format("Batch_Next", number, count, Math.Ceiling(wait.TotalSeconds)));
+            try { await Task.Delay(wait < TimeSpan.FromSeconds(1) ? wait : TimeSpan.FromSeconds(1), ct); }
+            catch (OperationCanceledException)
+            {
+                SetStatus(L["Status_Cancelled"]);
+                return false;
+            }
+        }
     }
 
     private enum Outcome { Done, Failed, TimedOut, Cancelled, Error }
@@ -374,12 +460,13 @@ public partial class MainWindow : Window
             var item = _history.Add(options, result, bytes, ext);
 
             var row = new HistoryRow(item, _history.PathOf(item));
+            if (HistorySearchBox.Text.Length > 0) HistorySearchBox.Text = ""; // a search could hide the new image
             _rows.Insert(0, row);
             while (_rows.Count > _history.MaxItems) _rows.RemoveAt(_rows.Count - 1);
             HistoryList.SelectedItem = row; // shows it in the preview
 
             if (_autoOpenedBrowser) SetBrowserOpen(false);
-            SetStatus(_mcpClient != null ? L.Format("Mcp_Done", _mcpClient) : L["Status_Done"]);
+            SetStatus(_mcpClient != null ? L.Format("Mcp_Done", _mcpClient) : BatchText(L["Status_Done"]));
             return (Outcome.Done, item, null);
         }
         catch (TimeoutException)
@@ -479,10 +566,10 @@ public partial class MainWindow : Window
         if (_bridge == null)
         {
             await Task.WhenAny(_browserReady.Task, Task.Delay(TimeSpan.FromSeconds(45), ct));
-            if (_bridge == null || !_browserReady.Task.IsCompleted)
+            if (_bridge == null || !_browserReady.Task.IsCompletedSuccessfully || !_browserReady.Task.Result)
                 return Fail("Kolinsky couldn't start its built-in browser. Open the Kolinsky window to see the error.");
         }
-        if (_bridge.IsBusy || _cts != null)
+        if (_bridge.IsBusy || _cts != null || _batchCts != null)
             return Fail("Kolinsky is already making an image. Try again when it finishes.");
 
         var wait = _throttle.TimeUntilAllowed();
@@ -535,16 +622,20 @@ public partial class MainWindow : Window
 
     private void OnCancel(object sender, RoutedEventArgs e)
     {
+        _batchCts?.Cancel();
         _cts?.Cancel();
         _bridge?.Cancel();
     }
 
     private void SetBusy(bool busy)
     {
-        GenerateButton.IsEnabled = !busy && _bridge != null;
-        CancelButton.IsEnabled = busy;
-        ModeBox.IsEnabled = !busy;
-        Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        // Between the images of a batch the controls stay locked until the batch ends.
+        var locked = busy || _batchCts != null;
+        GenerateButton.IsEnabled = !locked && _bridge != null && !_updating;
+        CancelButton.IsEnabled = locked;
+        ModeBox.IsEnabled = !locked;
+        BatchBox.IsEnabled = !locked;
+        Busy.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
         if (busy)
         {
             _startedAt = DateTime.Now;
@@ -572,8 +663,12 @@ public partial class MainWindow : Window
             ? L["Status_CheckBrowser"]
             : _mcpClient != null
                 ? L.Format("Mcp_Generating", _mcpClient, seconds)
-                : L.Format("Status_Generating", seconds));
+                : BatchText(L.Format("Status_Generating", seconds)));
     }
+
+    /// <summary>Puts "Image 2 of 4:" in front of a status line while a batch runs.</summary>
+    private string BatchText(string text) =>
+        _batch is { } b ? L.Format("Batch_Progress", b.Index, b.Count, text) : text;
 
     // ---------- preview actions ----------
 
@@ -601,25 +696,44 @@ public partial class MainWindow : Window
             Filter = $"Image (*{ext})|*{ext}|All files (*.*)|*.*",
         };
         if (dialog.ShowDialog(this) != true) return;
-        File.Copy(_current.FullPath, dialog.FileName, overwrite: true);
-        SetStatus(L["Status_Saved"]);
+        try
+        {
+            // Saving over the history file itself would gain nothing and could fail half way.
+            if (!string.Equals(Path.GetFullPath(dialog.FileName), Path.GetFullPath(_current.FullPath), StringComparison.OrdinalIgnoreCase))
+                File.Copy(_current.FullPath, dialog.FileName, overwrite: true);
+            SetStatus(L["Status_Saved"]);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(L.Format("Status_SaveFailed", ex.Message));
+        }
     }
 
     private void OnCopyImage(object sender, RoutedEventArgs e)
     {
-        if (Preview.Source is BitmapSource bmp)
-        {
-            Clipboard.SetImage(bmp);
-            SetStatus(L["Status_Copied"]);
-        }
+        if (Preview.Source is BitmapSource bmp) CopyToClipboard(() => Clipboard.SetImage(bmp));
     }
 
     private void OnCopyLink(object sender, RoutedEventArgs e)
     {
         if (!string.IsNullOrEmpty(_current?.Item.RemoteUrl))
         {
-            Clipboard.SetText(_current.Item.RemoteUrl);
+            var url = _current.Item.RemoteUrl;
+            CopyToClipboard(() => Clipboard.SetText(url));
+        }
+    }
+
+    /// <summary>The clipboard can be held by another program for a moment; say so instead of showing an error box.</summary>
+    private void CopyToClipboard(Action copy)
+    {
+        try
+        {
+            copy();
             SetStatus(L["Status_Copied"]);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetStatus(L["Status_ClipboardBusy"]);
         }
     }
 
@@ -628,7 +742,70 @@ public partial class MainWindow : Window
         var args = _current != null && File.Exists(_current.FullPath)
             ? $"/select,\"{_current.FullPath}\""
             : $"\"{_history.Folder}\"";
-        Process.Start(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = true });
+        StartShell(new ProcessStartInfo("explorer.exe", args) { UseShellExecute = true });
+    }
+
+    private void StartShell(ProcessStartInfo info)
+    {
+        try { Process.Start(info); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            SetStatus(L.Format("Status_OpenFailed", ex.Message));
+        }
+    }
+
+    // Drag the preview image out to a folder, a chat or an editor.
+    private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e) => _dragStart = e.GetPosition(Preview);
+
+    private void OnPreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragStart is not { } start) return;
+        var moved = e.GetPosition(Preview) - start;
+        if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _dragStart = null;
+        if (_current == null || !File.Exists(_current.FullPath)) return;
+
+        var data = new DataObject(DataFormats.FileDrop, new[] { _current.FullPath });
+        if (Preview.Source is BitmapSource bmp) data.SetImage(bmp);
+        DragDrop.DoDragDrop(Preview, data, DragDropEffects.Copy);
+    }
+
+    // ---------- keyboard ----------
+
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        if (ctrl && !shift && e.Key == Key.S && SaveButton.IsEnabled)
+        {
+            e.Handled = true;
+            OnSaveAs(sender, e);
+        }
+        else if (ctrl && shift && e.Key == Key.C && CopyButton.IsEnabled)
+        {
+            e.Handled = true;
+            OnCopyImage(sender, e);
+        }
+        else if (e.Key == Key.Escape && CancelButton.IsEnabled)
+        {
+            e.Handled = true;
+            OnCancel(sender, e);
+        }
+    }
+
+    private void OnHistoryKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && HistoryList.SelectedItem is HistoryRow)
+        {
+            e.Handled = true;
+            OnDeleteItem(sender, e);
+        }
+        else if (e.Key == Key.Enter && HistoryList.SelectedItem is HistoryRow)
+        {
+            e.Handled = true;
+            OnOpenImage(sender, e);
+        }
     }
 
     // ---------- history actions ----------
@@ -636,6 +813,42 @@ public partial class MainWindow : Window
     private void OnUseSettings(object sender, RoutedEventArgs e)
     {
         if (HistoryList.SelectedItem is HistoryRow row) ApplyOptions(row.Item.ToOptions());
+    }
+
+    /// <summary>Same description and settings with a new random seed, so the result is a fresh take.</summary>
+    private async void OnMakeAnother(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is not HistoryRow row) return;
+        var options = row.Item.ToOptions();
+        options.Seed = null;
+        ApplyOptions(options);
+        if (GenerateButton.IsEnabled) await GenerateAsync();
+    }
+
+    private void OnCopyPrompt(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is HistoryRow { Prompt.Length: > 0 } row)
+            CopyToClipboard(() => Clipboard.SetText(row.Prompt));
+    }
+
+    private void OnOpenImage(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is HistoryRow row && File.Exists(row.FullPath))
+            StartShell(new ProcessStartInfo(row.FullPath) { UseShellExecute = true });
+    }
+
+    private void OnHistoryDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only a double-click on an image, not on the scroll bar or the empty space below the list.
+        if (ItemsControl.ContainerFromElement(HistoryList, e.OriginalSource as DependencyObject) is ListBoxItem)
+            OnOpenImage(sender, e);
+    }
+
+    private void OnHistorySearchChanged(object sender, TextChangedEventArgs e)
+    {
+        CollectionViewSource.GetDefaultView(_rows).Refresh();
+        HistoryEmptyText.SetBinding(TextBlock.TextProperty,
+            new Binding(HistorySearchBox.Text.Trim().Length > 0 ? "[HistoryNoMatch]" : "[HistoryEmpty]") { Source = Loc.Instance });
     }
 
     private void OnDeleteItem(object sender, RoutedEventArgs e)
@@ -752,14 +965,15 @@ public partial class MainWindow : Window
         catch (UnauthorizedAccessException) { }
     }
 
-    private static string SafeFileName(string prompt)
+    private static string SafeFileName(string? prompt)
     {
-        var name = new string(prompt.Take(50).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();
+        var name = new string((prompt ?? "").Take(50).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();
         return name.Length == 0 ? "image" : name;
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        _batchCts?.Cancel();
         _cts?.Cancel();
         var current = ReadOptionsQuietly();
         if (current != null) _settings.LastOptions = current;
@@ -780,7 +994,9 @@ public partial class MainWindow : Window
             GuidanceScale = GuidanceSlider.Value,
             RemoveBackground = RemoveBgBox.IsChecked == true,
         };
-        if (RandomSeedBox.IsChecked != true && long.TryParse(SeedBox.Text, out var s) && s >= 0) o.Seed = s;
+        if (RandomSeedBox.IsChecked != true &&
+            long.TryParse(SeedBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var s) && s >= 0)
+            o.Seed = s;
         return o;
     }
 }

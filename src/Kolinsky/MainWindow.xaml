@@ -11,7 +11,7 @@
         NumberSubstitution.Substitution="European"
         TextOptions.TextFormattingMode="Display"
         WindowStartupLocation="CenterScreen"
-        Loaded="OnLoaded" Closing="OnClosing">
+        Loaded="OnLoaded" Closing="OnClosing" KeyDown="OnWindowKeyDown">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -144,10 +144,15 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Button x:Name="GenerateButton" Style="{StaticResource Primary}" Click="OnGenerate"
                                     Content="{Binding [Generate], Source={x:Static loc:Loc.Instance}}" />
-                            <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource Subtle}" MinHeight="44"
+                            <ComboBox x:Name="BatchBox" Grid.Column="1" Width="62" Margin="8,0,0,0" VerticalAlignment="Stretch"
+                                      VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                      ToolTip="{Binding [BatchCount], Source={x:Static loc:Loc.Instance}}"
+                                      AutomationProperties.Name="{Binding [BatchCount], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="CancelButton" Grid.Column="2" Style="{StaticResource Subtle}" MinHeight="44"
                                     Margin="8,0,0,0" Padding="16,0" IsEnabled="False" Click="OnCancel"
                                     Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
                         </Grid>
@@ -220,15 +225,17 @@
                                            HorizontalAlignment="Center"
                                            Text="{Binding [EmptyPreview], Source={x:Static loc:Loc.Instance}}" />
                             </StackPanel>
-                            <Image x:Name="Preview" Margin="24" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Image x:Name="Preview" Margin="24" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                                   PreviewMouseLeftButtonDown="OnPreviewMouseDown" MouseMove="OnPreviewMouseMove"
+                                   ToolTip="{Binding [DragHint], Source={x:Static loc:Loc.Instance}}" />
                         </Grid>
                     </Border>
                     <Border Grid.Row="1" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="8">
                         <WrapPanel HorizontalAlignment="Center">
                             <Button x:Name="SaveButton" Style="{StaticResource Command}" Tag="&#xE74E;" IsEnabled="False"
-                                    Click="OnSaveAs" Content="{Binding [SaveAs], Source={x:Static loc:Loc.Instance}}" />
+                                    ToolTip="Ctrl + S" Click="OnSaveAs" Content="{Binding [SaveAs], Source={x:Static loc:Loc.Instance}}" />
                             <Button x:Name="CopyButton" Style="{StaticResource Command}" Tag="&#xE8C8;" IsEnabled="False"
-                                    Click="OnCopyImage" Content="{Binding [CopyImage], Source={x:Static loc:Loc.Instance}}" />
+                                    ToolTip="Ctrl + Shift + C" Click="OnCopyImage" Content="{Binding [CopyImage], Source={x:Static loc:Loc.Instance}}" />
                             <Button x:Name="CopyLinkButton" Style="{StaticResource Command}" Tag="&#xE71B;" IsEnabled="False"
                                     Click="OnCopyLink" Content="{Binding [CopyLink], Source={x:Static loc:Loc.Instance}}" />
                             <Button Style="{StaticResource Command}" Tag="&#xE838;"
@@ -248,8 +255,25 @@
                         <TextBlock Style="{StaticResource SectionTitle}" VerticalAlignment="Center"
                                    Text="{Binding [History], Source={x:Static loc:Loc.Instance}}" />
                     </DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="4,0,4,10">
+                        <TextBox x:Name="HistorySearchBox" TextChanged="OnHistorySearchChanged" FlowDirection="LeftToRight"
+                                 AutomationProperties.Name="{Binding [SearchHistory], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBlock IsHitTestVisible="False" Margin="12,0" VerticalAlignment="Center"
+                                   Text="{Binding [SearchHistory], Source={x:Static loc:Loc.Instance}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text.Length, ElementName=HistorySearchBox}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
                     <Grid>
-                        <TextBlock Margin="8,4" TextAlignment="Center"
+                        <TextBlock x:Name="HistoryEmptyText" Margin="8,4" TextAlignment="Center"
                                    VerticalAlignment="Center" HorizontalAlignment="Center"
                                    Text="{Binding [HistoryEmpty], Source={x:Static loc:Loc.Instance}}">
                             <TextBlock.Style>
@@ -266,12 +290,19 @@
                         <ListBox x:Name="HistoryList" Background="Transparent" BorderThickness="0" Padding="0"
                                  ItemContainerStyle="{StaticResource HistoryItem}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 SelectionChanged="OnHistorySelected">
+                                 SelectionChanged="OnHistorySelected" MouseDoubleClick="OnHistoryDoubleClick"
+                                 KeyDown="OnHistoryKeyDown">
                             <ListBox.ContextMenu>
                                 <ContextMenu>
+                                    <MenuItem Click="OnOpenImage"
+                                              Header="{Binding [OpenImage], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem Click="OnMakeAnother"
+                                              Header="{Binding [MakeAnother], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem Click="OnCopyPrompt"
+                                              Header="{Binding [CopyPrompt], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnUseSettings"
                                               Header="{Binding [UseSettings], Source={x:Static loc:Loc.Instance}}" />
-                                    <MenuItem Click="OnDeleteItem"
+                                    <MenuItem Click="OnDeleteItem" InputGestureText="Del"
                                               Header="{Binding [Delete], Source={x:Static loc:Loc.Instance}}" />
                                 </ContextMenu>
                             </ListBox.ContextMenu>
