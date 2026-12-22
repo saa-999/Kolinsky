@@ -73,11 +73,105 @@ community.
 
 That's it. Type what you want to see and press **Generate**.
 
-### Use it from Claude Desktop or VS Code
+### Use Kolinsky from AI apps (MCP)
 
-1. In Kolinsky, click the gear at the top right and turn on "Let AI apps use Kolinsky".
-2. Click "Copy for Claude Desktop" (or "Copy for VS Code").
-3. Paste it into the app's MCP config and restart the app.
+Kolinsky includes a local Model Context Protocol (MCP) server. Compatible AI
+apps can use it to generate images, list available styles and retrieve images
+from your history.
+
+#### 1. Enable the server
+
+1. Download and extract the [latest release](https://github.com/saa-999/Kolinsky/releases/latest).
+2. Open `Kolinsky.exe`, click the gear at the top right and turn on
+   **Let AI apps use Kolinsky**.
+3. Keep `Kolinsky.Mcp.exe` in the same folder as `Kolinsky.exe`.
+
+The server is a local **stdio** process started by your MCP client. There is
+no HTTP address, port, API key or separate server to host. You do not need
+to start `Kolinsky.Mcp.exe` manually.
+
+#### 2. Configure your MCP client
+
+Click **Copy for Claude Desktop** or **Copy for VS Code** in Kolinsky's
+settings to copy the configuration with the correct executable path.
+Alternatively, use the examples below and replace the path with your own.
+
+<details open>
+<summary><b>Claude Desktop</b></summary>
+
+Open Settings → Developer → Edit Config
+(`claude_desktop_config.json`).
+
+```json
+{
+  "mcpServers": {
+    "kolinsky": {
+      "command": "C:\\Users\\you\\Documents\\Kolinsky\\Kolinsky.Mcp.exe"
+    }
+  }
+}
+```
+
+If you already have an `mcpServers` object, add only the `kolinsky` entry.
+Save and fully restart Claude Desktop.
+
+</details>
+
+<details open>
+<summary><b>VS Code</b></summary>
+
+Open or create `.vscode/mcp.json` in your project. For user-wide setup,
+run **MCP: Open User Configuration** from the Command Palette.
+
+```json
+{
+  "servers": {
+    "kolinsky": {
+      "type": "stdio",
+      "command": "C:\\Users\\you\\Documents\\Kolinsky\\Kolinsky.Mcp.exe"
+    }
+  }
+}
+```
+
+Save the file and start the server from VS Code's MCP controls if prompted.
+Use an MCP-enabled chat that supports tool calls.
+
+</details>
+
+Other MCP clients that can launch local stdio servers can use the same
+executable path, with their own configuration format.
+
+#### 3. Use the tools
+
+| Tool | Purpose |
+| --- | --- |
+| `generate_image` | Generate an image from a prompt, optionally with style, size, seed and other settings. |
+| `list_styles` | List the supported style keys. |
+| `list_history` | List recently generated images. |
+| `get_image` | Retrieve a saved image by its history ID. |
+
+For a first check, ask your AI app:
+
+> Use Kolinsky to list the available image styles.
+
+Then try:
+
+> Use Kolinsky to generate a cinematic image of a red fox in a snowy
+> forest, landscape 768x512.
+
+The generated image is returned to the AI app and saved in Kolinsky's
+history. If Kolinsky is closed, the first generation request opens it
+minimized.
+
+Only enable MCP for clients you trust, since they can access your image
+history while the setting is enabled. The same shared limits still apply:
+one image at a time, eight seconds between images and at most 40 per hour.
+If the provider asks you to confirm you're human, complete the check in the
+Kolinsky window and try again.
+
+For more details and troubleshooting, see the
+[MCP user guide](docs/USAGE.md#use-kolinsky-from-ai-apps-mcp).
 
 ### Requirements
 
