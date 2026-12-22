@@ -31,6 +31,21 @@ public sealed class HistoryItem
         FileName = fileName,
     };
 
+    /// <summary>
+    /// True when every word of <paramref name="query"/> appears in the prompt, the style's name or the seed,
+    /// ignoring case. An empty query matches everything.
+    /// </summary>
+    public bool Matches(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        var style = StylePresets.Find(StyleKey);
+        var styleNames = style.Key == StylePresets.NoneKey ? "" : style.NameEn + " " + style.NameAr;
+        var haystack = string.Join(" ", Prompt, styleNames, Resolution,
+            Seed?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "");
+        return query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .All(word => haystack.Contains(word, StringComparison.OrdinalIgnoreCase));
+    }
+
     public GenerationOptions ToOptions() => new()
     {
         Prompt = Prompt,

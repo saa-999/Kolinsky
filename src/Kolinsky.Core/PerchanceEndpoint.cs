@@ -27,6 +27,10 @@ public static class PerchanceEndpoint
         return HostMatches(uri.Host, AllowedMessageHosts);
     }
 
+    /// <summary>True for perchance.org and its subdomains, and not for look-alikes such as notperchance.org.</summary>
+    public static bool IsPerchanceHost(string? host) =>
+        !string.IsNullOrEmpty(host) && HostMatches(host, AllowedMessageHosts);
+
     private static bool HostMatches(string host, IEnumerable<string> allowed) =>
         allowed.Any(a => string.Equals(host, a, StringComparison.OrdinalIgnoreCase)
                          || host.EndsWith("." + a, StringComparison.OrdinalIgnoreCase));

@@ -14,6 +14,9 @@ public sealed class GenerationOptions
     public const double MaxGuidance = 30;
     public const double DefaultGuidance = 7;
 
+    /// <summary>Most images one click of Generate can make.</summary>
+    public const int MaxBatch = 4;
+
     public static readonly IReadOnlyList<string> Resolutions = new[]
     {
         "512x512", "512x768", "768x512", "768x768",
@@ -33,6 +36,19 @@ public sealed class GenerationOptions
     public string StyleKey { get; set; } = StylePresets.NoneKey;
 
     public GenerationOptions Clone() => (GenerationOptions)MemberwiseClone();
+
+    /// <summary>
+    /// The options for image number <paramref name="index"/> (from 0) of a batch. With a fixed seed every
+    /// image would come out the same, so each one after the first takes the next seed. A random seed stays random.
+    /// </summary>
+    public GenerationOptions ForBatchIndex(int index)
+    {
+        if (index < 0) throw new ArgumentOutOfRangeException(nameof(index));
+        var copy = Clone();
+        if (Seed is long seed && index > 0)
+            copy.Seed = seed > long.MaxValue - index ? index - 1 : seed + index;
+        return copy;
+    }
 
     /// <summary>Returns a list of problems. Empty means the options are valid.</summary>
     public IReadOnlyList<string> Validate()

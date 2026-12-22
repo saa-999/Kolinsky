@@ -43,16 +43,39 @@ public sealed class HistoryStore
             {
                 var list = JsonSerializer.Deserialize<List<HistoryItem>>(File.ReadAllText(index), JsonOptions);
                 if (list == null) return;
-                // Drop entries whose image file is gone.
-                _items.AddRange(list.Where(i => !string.IsNullOrEmpty(i.FileName) && File.Exists(PathOf(i)))
+                // Drop entries whose image file is gone, and entries a hand edit left half empty.
+                _items.AddRange(list.Where(i => i != null && !string.IsNullOrEmpty(i.FileName) && File.Exists(PathOf(i)))
+                                    .Select(Repair)
                                     .OrderByDescending(i => i.CreatedAt));
             }
             catch (JsonException)
             {
                 // A broken index should not stop the app. Keep a copy and start fresh.
-                File.Copy(index, index + ".broken", overwrite: true);
+                try { File.Copy(index, index + ".broken", overwrite: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The index is locked or can't be read. Start with an empty list and leave the file alone.
+                LoadFailed = true;
             }
         }
+    }
+
+    /// <summary>
+    /// True when <see cref="Load"/> couldn't read the index. The next save reads it again and keeps
+    /// its entries, so the saved list isn't replaced by an empty one.
+    /// </summary>
+    public bool LoadFailed { get; private set; }
+
+    private static HistoryItem Repair(HistoryItem i)
+    {
+        i.Id = string.IsNullOrWhiteSpace(i.Id) ? Guid.NewGuid().ToString("N") : i.Id;
+        i.Prompt ??= "";
+        i.NegativePrompt ??= "";
+        i.StyleKey ??= StylePresets.NoneKey;
+        i.Resolution ??= "";
+        return i;
     }
 
     /// <summary>
@@ -66,7 +89,7 @@ public sealed class HistoryStore
         {
             using var stream = new FileStream(index, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var list = JsonSerializer.Deserialize<List<HistoryItem>>(stream, JsonOptions) ?? new();
-            return list.Where(i => !string.IsNullOrEmpty(i.FileName) && File.Exists(Path.Combine(folder, Path.GetFileName(i.FileName))))
+            return list.Where(i => i != null && !string.IsNullOrEmpty(i.FileName) && File.Exists(Path.Combine(folder, Path.GetFileName(i.FileName))))
                        .OrderByDescending(i => i.CreatedAt)
                        .ToList();
         }
@@ -122,10 +145,46 @@ public sealed class HistoryStore
 
     private void SaveIndex()
     {
+        if (LoadFailed && !TryMergeSavedIndex()) return;
         var index = Path.Combine(Folder, IndexName);
         var tmp = index + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(_items, JsonOptions));
         File.Move(tmp, index, overwrite: true);
+    }
+
+    /// <summary>
+    /// After a failed load, reads the saved list again and adds its entries to the ones made since,
+    /// so writing the index doesn't drop them. False when the index still can't be read.
+    /// </summary>
+    private bool TryMergeSavedIndex()
+    {
+        var index = Path.Combine(Folder, IndexName);
+        try
+        {
+            var saved = File.Exists(index)
+                ? JsonSerializer.Deserialize<List<HistoryItem>>(File.ReadAllText(index), JsonOptions) ?? new()
+                : new List<HistoryItem>();
+            var known = _items.Select(i => i.Id).ToHashSet();
+            var merged = _items.Concat(saved.Where(i => i != null && !string.IsNullOrEmpty(i.FileName)
+                                                       && !known.Contains(i.Id) && File.Exists(PathOf(i)))
+                                            .Select(Repair))
+                               .OrderByDescending(i => i.CreatedAt)
+                               .Take(MaxItems)
+                               .ToList();
+            _items.Clear();
+            _items.AddRange(merged);
+        }
+        catch (JsonException)
+        {
+            try { File.Copy(index, index + ".broken", overwrite: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        LoadFailed = false;
+        return true;
     }
 
     private static void TryDelete(string path)
