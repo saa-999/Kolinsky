@@ -23,6 +23,12 @@ added to the history on the right.
 Descriptions in English work best. Be specific: "a red fox sleeping in snow,
 morning light" gives a better result than "fox".
 
+To make several images at once, pick 2, 3 or 4 in the small box next to
+**Generate**. They are made one after another, with the usual pause between
+them, and the status bar shows which one is being made. **Cancel** (or Esc)
+stops the rest. With a fixed seed, each image after the first takes the next
+seed number, so you get different images instead of the same one four times.
+
 ## Options
 
 Style adds a few words to the end of your description to push the look in one
@@ -50,14 +56,37 @@ few common ones, including NSFW content, blur, text and watermarks.
 ## History
 
 Every image is saved on your computer. Click one in the history to show it
-again. Right-click it to reuse its settings or delete it. "Clear all" deletes
-every saved image.
+again, and double-click it (or press Enter) to open it in your image viewer.
+Type in the search box above the list to find images by words from their
+description, their style or their seed.
+
+Right-click an image to:
+
+- open it,
+- make another like it (same description and settings, new random seed),
+- copy its description,
+- put its settings back in the form, including its seed,
+- delete it (or select it and press Delete).
+
+"Clear all" deletes every saved image.
 
 The history keeps the newest 200 images. Everything is stored in
 `%LOCALAPPDATA%\Kolinsky`; "Open folder" under the preview takes you there.
 
 Under the preview you can save the image somewhere else, copy it to paste into
-another app, or copy its link.
+another app, or copy its link. You can also drag the image from the preview
+straight into a folder, a chat or an editor.
+
+## Keyboard shortcuts
+
+| Keys | What it does |
+| --- | --- |
+| Ctrl + Enter | Generate (in the description box) |
+| Ctrl + S | Save the image shown as… |
+| Ctrl + Shift + C | Copy the image shown |
+| Esc | Cancel the image being made |
+| Enter | Open the selected history image |
+| Delete | Delete the selected history image |
 
 ## Limits
 

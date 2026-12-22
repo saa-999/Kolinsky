@@ -34,6 +34,9 @@ public sealed class PerchanceBridge : IDisposable
     // Reads a frame's text, in case the page prints the JSON answer instead of sending a message.
     private const string ReadTextScript = "(document.body && document.body.innerText || '').slice(0, 200000)";
 
+    // A 768x768 PNG is well under 2 MB; anything this big is not one of the page's images.
+    private const int MaxImageBytes = 50 * 1024 * 1024;
+
     private readonly WebView2 _view;
     private readonly string _webFolder;
     private readonly HttpClient _http;
@@ -50,8 +53,8 @@ public sealed class PerchanceBridge : IDisposable
     {
         _view = view;
         _webFolder = webFolder;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Kolinsky/0.1 (+desktop)");
+        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = MaxImageBytes };
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"Kolinsky/{Updater.CurrentVersion.ToString(3)} (+desktop)");
         _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _pollTimer.Tick += async (_, _) => await PollFramesAsync();
     }
@@ -156,6 +159,8 @@ public sealed class PerchanceBridge : IDisposable
         if (DataUrl.TryDecode(result.DataUrl, out var bytes, out var mime))
             return (bytes, DataUrl.ExtensionFor(mime));
 
+        if (string.IsNullOrWhiteSpace(result.Url))
+            throw new InvalidOperationException("The page said the image is ready but sent no image.");
         if (!PerchanceEndpoint.IsAllowedImageUrl(result.Url))
             throw new InvalidOperationException("The page sent an image address the app does not trust.");
 
@@ -215,7 +220,7 @@ public sealed class PerchanceBridge : IDisposable
     {
         if (_pending == null || Mode != BridgeMode.Direct) return;
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri)) return;
-        if (uri.Host.EndsWith("perchance.org", StringComparison.OrdinalIgnoreCase))
+        if (PerchanceEndpoint.IsPerchanceHost(uri.Host))
         {
             if (_pendingId != null && e.Uri.Contains(_pendingId, StringComparison.Ordinal))
                 _pageNavigationId = e.NavigationId;
@@ -301,12 +306,8 @@ public sealed class PerchanceBridge : IDisposable
         catch (Exception ex) { Log?.Invoke(this, "script-error: " + ex.Message); }
     }
 
-    private static async Task<T> WithTimeout<T>(Task<T> task, TimeSpan timeout)
-    {
-        var done = await Task.WhenAny(task, Task.Delay(timeout));
-        if (done != task) throw new TimeoutException();
-        return await task;
-    }
+    // WaitAsync stops its timer as soon as the task finishes, so a long limit leaves nothing running behind.
+    private static Task<T> WithTimeout<T>(Task<T> task, TimeSpan timeout) => task.WaitAsync(timeout);
 
     public void Dispose()
     {

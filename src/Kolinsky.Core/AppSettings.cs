@@ -32,6 +32,15 @@ public sealed class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public DateTimeOffset? LastUpdateCheck { get; set; }
 
+    /// <summary>How many images one click of Generate makes, one after another.</summary>
+    public int BatchCount { get; set; } = 1;
+
+    /// <summary>
+    /// How long the MCP server waits for the app's answer: the app's own time limit plus room for a
+    /// cold start of its browser and the download, so the app always answers first.
+    /// </summary>
+    public TimeSpan McpWaitTime => TimeSpan.FromSeconds(TimeoutSeconds + 120);
+
     /// <summary>Let MCP clients such as Claude Desktop make images through the app. Off until the user turns it on.</summary>
     public bool McpEnabled { get; set; }
 
@@ -49,7 +58,13 @@ public sealed class AppSettings
         MaxPerHour = Math.Clamp(MaxPerHour, 1, 200);
         TimeoutSeconds = Math.Clamp(TimeoutSeconds, 30, 600);
         LastOptions ??= new GenerationOptions();
-        if (!GenerationOptions.Resolutions.Contains(LastOptions.Resolution))
+        // A hand-edited file can hold nulls where the app expects text.
+        LastOptions.Prompt ??= "";
+        LastOptions.NegativePrompt ??= GenerationOptions.DefaultNegativePrompt;
+        LastOptions.StyleKey ??= StylePresets.NoneKey;
+        if (LastOptions.Seed is < 0) LastOptions.Seed = null;
+        BatchCount = Math.Clamp(BatchCount, 1, GenerationOptions.MaxBatch);
+        if (LastOptions.Resolution == null || !GenerationOptions.Resolutions.Contains(LastOptions.Resolution))
             LastOptions.Resolution = "512x768";
         LastOptions.GuidanceScale = Math.Clamp(LastOptions.GuidanceScale,
             GenerationOptions.MinGuidance, GenerationOptions.MaxGuidance);
