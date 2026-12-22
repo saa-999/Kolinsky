@@ -11,12 +11,6 @@ namespace Kolinsky.Mcp;
 [McpServerToolType]
 public sealed class KolinskyTools(AppConnection app)
 {
-    /// <summary>
-    /// Longer than a cold start can take (up to 45 seconds for the app's browser, then the app's own
-    /// 180-second limit), so the app always answers first.
-    /// </summary>
-    private static readonly TimeSpan GenerateTimeout = TimeSpan.FromSeconds(300);
-
     private const string Disabled =
         "Kolinsky's MCP server is turned off. Open Kolinsky, click the gear button at the top right, " +
         "and turn on \"Let AI apps use Kolinsky\".";
@@ -26,9 +20,9 @@ public sealed class KolinskyTools(AppConnection app)
     [McpServerTool(Name = "generate_image", Title = "Generate image", ReadOnly = false, Destructive = false,
         Idempotent = false, OpenWorld = true)]
     [Description("Makes an image from a text description with Kolinsky and returns it. The image is also saved in " +
-                 "Kolinsky's history. English descriptions work best. Kolinsky allows one image every 8 seconds and " +
-                 "40 an hour; when the limit is reached the result says how long to wait. An image usually takes " +
-                 "10 to 60 seconds.")]
+                 "Kolinsky's history. English descriptions work best. Kolinsky waits a few seconds between images and " +
+                 "has an hourly limit; when a limit is reached the result says how long to wait. An image usually " +
+                 "takes 10 to 60 seconds.")]
     public async Task<CallToolResult> GenerateImage(
         McpServer server,
         [Description("What the image should show. Up to 1500 characters.")] string prompt,
@@ -40,7 +34,8 @@ public sealed class KolinskyTools(AppConnection app)
         [Description("Remove the background so the image is a cut-out with transparency.")] bool transparent_background = false,
         CancellationToken cancellationToken = default)
     {
-        if (!IsEnabled()) return Error(Disabled);
+        var settings = AppSettings.Load(AppPaths.SettingsFile);
+        if (!settings.McpEnabled) return Error(Disabled);
 
         var request = new ImageRequest
         {
@@ -59,7 +54,7 @@ public sealed class KolinskyTools(AppConnection app)
         try
         {
             reply = await app.SendAsync(new PipeMessage { Type = McpPipe.Generate, Request = request },
-                client, GenerateTimeout, cancellationToken);
+                client, settings.McpWaitTime, cancellationToken);
         }
         catch (KolinskyUnavailableException ex)
         {

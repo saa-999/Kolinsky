@@ -24,6 +24,7 @@ public sealed class McpHost : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly List<Connection> _connections = new();
     private readonly object _gate = new();
+    private NamedPipeServerStream? _listening; // the instance waiting for the next client
 
     public McpHost(GenerateHandler generate) => _generate = generate;
 
@@ -35,6 +36,7 @@ public sealed class McpHost : IDisposable
     public void Start()
     {
         if (!TryCreate(first: true, out var pipe)) return;
+        lock (_gate) _listening = pipe;
         IsServing = true;
         _ = Task.Run(() => AcceptLoopAsync(pipe!, _stop.Token));
     }
@@ -83,7 +85,17 @@ public sealed class McpHost : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                if (TryCreate(first: false, out var next)) { pipe = next!; return true; }
+                if (TryCreate(first: false, out var next))
+                {
+                    pipe = next!;
+                    lock (_gate)
+                    {
+                        _listening = pipe;
+                        // Dispose may have run while the new instance was being made.
+                        if (ct.IsCancellationRequested) { pipe.Dispose(); return false; }
+                    }
+                    return true;
+                }
                 try { await Task.Delay(500, ct); } catch (OperationCanceledException) { return false; }
             }
             return false;
@@ -163,7 +175,16 @@ public sealed class McpHost : IDisposable
     {
         _stop.Cancel();
         Connection[] list;
-        lock (_gate) list = _connections.ToArray();
+        NamedPipeServerStream? listening;
+        lock (_gate)
+        {
+            list = _connections.ToArray();
+            listening = _listening;
+            _listening = null;
+        }
+        // Close the waiting instance now, not when the accept loop gets round to it, so turning the
+        // setting off and on again right away doesn't find the pipe name still taken.
+        listening?.Dispose();
         foreach (var c in list) c.Dispose();
         IsServing = false;
     }
