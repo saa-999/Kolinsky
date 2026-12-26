@@ -123,7 +123,7 @@ the top right.
 
 Kolinsky comes with an MCP server, `Kolinsky.Mcp.exe`, in the same folder as
 `Kolinsky.exe`. With it, apps that support the Model Context Protocol, such as
-Claude Desktop and VS Code, can make images with Kolinsky and get them back in
+Claude Desktop, VS Code and ChatGPT Desktop, can make images with Kolinsky and get them back in
 the chat.
 
 To set it up:
@@ -174,6 +174,32 @@ How it works:
   gets an error instead of waiting in line.
 - While the setting is off, every tool answers with a message that says where
   to turn it on.
+
+### ChatGPT Desktop
+
+Use a local plugin on Windows, not a URL in the remote MCP connector form.
+
+1. Install the [Codex CLI](https://developers.openai.com/codex/cli) if needed,
+   then enable MCP in Kolinsky and click **Set up ChatGPT Desktop**.
+2. Paste the copied command into PowerShell and run it once. It uses
+   `codex plugin marketplace add` to register the marketplace that Kolinsky
+   prepared under `%LOCALAPPDATA%\Kolinsky\chatgpt-marketplace`.
+3. Restart ChatGPT Desktop, open Plugins, select **Kolinsky (local)** and
+   install Kolinsky. Use a chat running locally on this Windows PC.
+4. Ask ChatGPT to use Kolinsky to list styles, then generate an image.
+
+The files are a portable-format `plugin.json`, a local `mcp.json` pointing
+to the installed `Kolinsky.Mcp.exe`, and a marketplace catalog. Kolinsky
+does not edit your existing ChatGPT configuration or install anything
+without the command you run. It needs no HTTP server, tunnel or credentials.
+This does not work in mobile, web or cloud-only chats; local plugin
+availability depends on your ChatGPT client and account.
+
+If you move Kolinsky, prepare the setup again and refresh its registered
+marketplace in Codex CLI or ChatGPT Desktop. To disconnect, uninstall or
+disable the plugin in ChatGPT or turn off the MCP setting in Kolinsky.
+Only install it in a trusted ChatGPT workspace: the existing MCP tools
+can read your image history as well as generate images.
 
 ## Language
 

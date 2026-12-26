@@ -225,6 +225,78 @@ public sealed class McpSetupTests
     }
 }
 
+public sealed class ChatGptSetupTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "kolinsky test's " + Guid.NewGuid().ToString("N"));
+    private string Marketplace => Path.Combine(_dir, "chatgpt-marketplace");
+    private string Exe => Path.Combine(_dir, "My Apps", McpSetup.ExeName);
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
+    }
+
+    private void CreateExecutable()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Exe)!);
+        File.WriteAllText(Exe, "test fixture");
+    }
+
+    [Fact]
+    public void Creates_a_local_desktop_plugin_with_a_stdio_server()
+    {
+        CreateExecutable();
+        var command = McpSetup.PrepareChatGptMarketplace(Marketplace, Exe);
+        var plugin = Path.Combine(Marketplace, "plugins", "kolinsky");
+
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(plugin, "plugin.json")));
+        Assert.Equal("kolinsky", manifest.RootElement.GetProperty("name").GetString());
+        Assert.True(manifest.RootElement.GetProperty("extensions").GetProperty("com.openai")
+            .GetProperty("requires_local_executor").GetBoolean());
+
+        using var mcp = JsonDocument.Parse(File.ReadAllText(Path.Combine(plugin, "mcp.json")));
+        var server = mcp.RootElement.GetProperty("mcpServers").GetProperty("kolinsky");
+        Assert.Equal("stdio", server.GetProperty("type").GetString());
+        Assert.Equal(Exe, server.GetProperty("command").GetString());
+        Assert.Equal(Path.GetDirectoryName(Exe), server.GetProperty("cwd").GetString());
+        Assert.False(server.TryGetProperty("url", out _));
+        Assert.False(server.TryGetProperty("env", out _));
+
+        using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(Marketplace, ".agents", "plugins", "marketplace.json")));
+        Assert.Equal(McpSetup.ChatGptMarketplaceName, catalog.RootElement.GetProperty("name").GetString());
+        var entry = catalog.RootElement.GetProperty("plugins").EnumerateArray().Single();
+        Assert.Equal("kolinsky", entry.GetProperty("name").GetString());
+        var source = entry.GetProperty("source");
+        Assert.Equal("local", source.GetProperty("source").GetString());
+        Assert.Equal(plugin, Path.GetFullPath(Path.Combine(Marketplace, source.GetProperty("path").GetString()!)));
+        Assert.Equal("codex plugin marketplace add '" + Marketplace.Replace("'", "''", StringComparison.Ordinal) + "'", command);
+    }
+
+    [Fact]
+    public void Preparing_again_updates_the_path_and_keeps_other_files()
+    {
+        CreateExecutable();
+        McpSetup.PrepareChatGptMarketplace(Marketplace, Exe);
+        var untouched = Path.Combine(Marketplace, "keep.txt");
+        File.WriteAllText(untouched, "keep");
+        var otherExe = Path.Combine(_dir, McpSetup.ExeName);
+        File.WriteAllText(otherExe, "test fixture");
+        McpSetup.PrepareChatGptMarketplace(Marketplace, otherExe);
+
+        using var mcp = JsonDocument.Parse(File.ReadAllText(Path.Combine(Marketplace, "plugins", "kolinsky", "mcp.json")));
+        Assert.Equal(otherExe, mcp.RootElement.GetProperty("mcpServers").GetProperty("kolinsky").GetProperty("command").GetString());
+        Assert.Equal("keep", File.ReadAllText(untouched));
+        Assert.Empty(Directory.GetFiles(Marketplace, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void Missing_mcp_executable_does_not_create_a_marketplace()
+    {
+        Assert.Throws<FileNotFoundException>(() => McpSetup.PrepareChatGptMarketplace(Marketplace, Exe));
+        Assert.False(Directory.Exists(Marketplace));
+    }
+}
+
 public sealed class HistorySnapshotTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "kolinsky-tests-" + Guid.NewGuid().ToString("N"));
