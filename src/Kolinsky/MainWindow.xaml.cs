@@ -533,6 +533,30 @@ public partial class MainWindow : Window
     private void OnCopyVsCodeSetup(object sender, RoutedEventArgs e) =>
         CopySetup(McpSetup.VsCode(McpExePath), "Mcp_CopiedVsCode");
 
+    private void OnPrepareChatGptSetup(object sender, RoutedEventArgs e)
+    {
+        if (!File.Exists(McpExePath))
+        {
+            McpStatusText.Text = L["Mcp_ExeMissing"];
+            return;
+        }
+        try
+        {
+            var root = Path.Combine(DataFolder, "chatgpt-marketplace");
+            var command = McpSetup.PrepareChatGptMarketplace(root, McpExePath);
+            Clipboard.SetText(command);
+            McpStatusText.Text = L["Mcp_CopiedChatGpt"];
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            McpStatusText.Text = L["Mcp_ClipboardBusy"];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            McpStatusText.Text = L["Mcp_ChatGptSetupFailed"];
+        }
+    }
+
     private void CopySetup(string json, string doneKey)
     {
         if (!File.Exists(McpExePath))

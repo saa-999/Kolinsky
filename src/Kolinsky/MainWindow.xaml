@@ -87,6 +87,9 @@
                                     <Button x:Name="CopyVsCodeButton" Click="OnCopyVsCodeSetup"
                                             Content="{Binding [Mcp_CopyVsCode], Source={x:Static loc:Loc.Instance}}" />
                                 </WrapPanel>
+                                <Button x:Name="ChatGptSetupButton" Click="OnPrepareChatGptSetup"
+                                        Margin="0,8,0,0" HorizontalAlignment="Left"
+                                        Content="{Binding [Mcp_SetupChatGpt], Source={x:Static loc:Loc.Instance}}" />
                             </StackPanel>
                             <TextBlock x:Name="McpStatusText" Style="{StaticResource Caption}" Margin="0,10,0,0"
                                        TextWrapping="Wrap" />

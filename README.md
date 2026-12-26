@@ -61,7 +61,7 @@ community.
 | 🎲 **Seeds** | Reuse a seed to get a similar image again. |
 | 🪟 **Transparent background** | Get a cut-out image, ready for stickers, icons and designs. |
 | 🕘 **History** | Every image is kept. Save it, copy it, or reuse its settings. |
-| 🤖 **Works with AI apps** | Claude Desktop, VS Code and other MCP apps can make images with Kolinsky. [Set it up](docs/USAGE.md#use-kolinsky-from-ai-apps-mcp). |
+| 🤖 **Works with AI apps** | Claude Desktop, VS Code, ChatGPT Desktop and other MCP apps can make images with Kolinsky. [Set it up](docs/USAGE.md#use-kolinsky-from-ai-apps-mcp). |
 | 🔄 **Updates itself** | Checks for a new version once a day and installs it in one click. |
 | 🌐 **English and العربية** | Switch the language from the top of the window. |
 
@@ -139,6 +139,34 @@ Use an MCP-enabled chat that supports tool calls.
 
 </details>
 
+<details>
+<summary><b>ChatGPT Desktop (Windows, local plugin)</b></summary>
+
+1. Install the [Codex CLI](https://developers.openai.com/codex/cli) if you
+   do not already have it.
+2. In Kolinsky's settings, enable **Let AI apps use Kolinsky** and click
+   **Set up ChatGPT Desktop**. Kolinsky prepares a local plugin marketplace
+   with the path to your installed MCP executable and copies a PowerShell command.
+3. Open PowerShell and run that command. It registers the local marketplace
+   with Codex. Restart ChatGPT Desktop.
+4. Open **Plugins**, select the **Kolinsky (local)** marketplace, and install
+   **Kolinsky**. Start a chat that runs locally on this Windows PC, select
+   the plugin, and ask it to list the available styles.
+
+This uses the existing stdio MCP server; it does not open a port, start a
+public server or require a tunnel. ChatGPT must be allowed to run local
+plugins. When invoked, ChatGPT receives the MCP tool results, which can
+include your image history or generated images while MCP is enabled. It is desktop-only: installing it does not make it
+available in ChatGPT web, mobile, or cloud-only chats. Moving Kolinsky to
+another folder requires preparing the setup again and refreshing the
+marketplace. To remove the connection, disable Kolinsky in ChatGPT or turn
+off **Let AI apps use Kolinsky**.
+
+See OpenAI's [local plugin setup guide](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually)
+and the [detailed Kolinsky guide](docs/USAGE.md#chatgpt-desktop).
+
+</details>
+
 Other MCP clients that can launch local stdio servers can use the same
 executable path, with their own configuration format.
 
@@ -210,11 +238,11 @@ button at the top right.
 </details>
 
 <details>
-<summary><b>Can I use it from Claude Desktop or VS Code?</b></summary>
+<summary><b>Can I use it from Claude Desktop, VS Code or ChatGPT Desktop?</b></summary>
 <br>
 Yes. Kolinsky ships with an MCP server. Turn on <b>Let AI apps use Kolinsky</b>
-in the gear menu, copy the setup for your app and paste it into the app's MCP
-config. The <a href="docs/USAGE.md#use-kolinsky-from-ai-apps-mcp">user guide</a>
+in the gear menu and follow the <a href="#2-configure-your-mcp-client">setup instructions</a>
+for your app. The <a href="docs/USAGE.md#use-kolinsky-from-ai-apps-mcp">user guide</a>
 has the steps. AI apps follow the same limits as the window.
 </details>
 
