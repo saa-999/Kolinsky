@@ -21,6 +21,13 @@ ConvertTo-Json @((Item 'c' 3 'cut out ball' 'cut.png'),(Item 'o' 2 'ball on blue
 $p=Start-Process "$pwd\publish\Kolinsky.exe" -PassThru
 $A=[Windows.Automation.AutomationElement]; $T=[Windows.Automation.TreeScope]
 for($i=0;$i -lt 60 -and -not $p.MainWindowHandle;$i++){Start-Sleep -Milliseconds 500;$p.Refresh()}
+if(-not $p.MainWindowHandle){
+  "exited: $($p.HasExited)"; dotnet --list-runtimes
+  $b=New-Object Drawing.Bitmap 1600,900; $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$out\nowindow.png")
+  Get-Process | ? MainWindowTitle | select Name,MainWindowTitle | Format-Table | Out-String
+  Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2)} -ErrorAction SilentlyContinue | ? Message -match 'Kolinsky' | select -First 3 -Expand Message
+  exit 1
+}
 $w=$A::FromHandle($p.MainWindowHandle)
 Start-Sleep 8
 function ById($id){ $w.FindFirst($T::Descendants,(New-Object Windows.Automation.PropertyCondition $A::AutomationIdProperty,$id)) }
