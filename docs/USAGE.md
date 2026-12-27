@@ -188,8 +188,10 @@ Use a local plugin on Windows, not a URL in the remote MCP connector form.
    install Kolinsky. Use a chat running locally on this Windows PC.
 4. Ask ChatGPT to use Kolinsky to list styles, then generate an image.
 
-The files are a portable-format `plugin.json`, a local `mcp.json` pointing
-to the installed `Kolinsky.Mcp.exe`, and a marketplace catalog. Kolinsky
+The files are a plugin manifest, a `.mcp.json` pointing to the installed
+`Kolinsky.Mcp.exe`, and a marketplace catalog. The `.mcp.json` also tells
+ChatGPT to wait longer than its usual 60 seconds, because some images take
+longer than that. Kolinsky
 does not edit your existing ChatGPT configuration or install anything
 without the command you run. It needs no HTTP server, tunnel or credentials.
 This does not work in mobile, web or cloud-only chats; local plugin
