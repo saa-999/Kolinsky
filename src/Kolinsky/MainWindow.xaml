@@ -40,6 +40,8 @@
                           SelectionChanged="OnModeChanged" />
                 <Button x:Name="BrowserButton" Style="{StaticResource Subtle}" Margin="0,0,4,0" Click="OnToggleBrowser"
                         Content="{Binding [ShowBrowser], Source={x:Static loc:Loc.Instance}}" />
+                <Button x:Name="ChatButton" Style="{StaticResource Command}" Tag="&#xE8BD;" Click="OnToggleChat"
+                        Content="{Binding [ShowChat], Source={x:Static loc:Loc.Instance}}" />
                 <Button Style="{StaticResource Command}" Tag="&#xE774;" Click="OnToggleLanguage"
                         Content="{Binding [Language], Source={x:Static loc:Loc.Instance}}" />
                 <Button x:Name="SettingsButton" Style="{StaticResource Subtle}" Margin="4,0,0,0" Width="36" Height="36"
@@ -119,7 +121,7 @@
         </Border>
 
         <!-- Main area -->
-        <Grid Grid.Row="2" Margin="16,0,16,16">
+        <Grid x:Name="ImagesView" Grid.Row="2" Margin="16,0,16,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="360" />
                 <ColumnDefinition Width="*" />
@@ -142,6 +144,10 @@
                             <TextBlock Style="{StaticResource Caption}"
                                        Text="{Binding [PromptHint], Source={x:Static loc:Loc.Instance}}" />
                         </DockPanel>
+                        <Button x:Name="ImproveButton" Style="{StaticResource Command}" Tag="&#xE70F;" Padding="10,0"
+                                HorizontalAlignment="Left" Margin="-6,6,0,0" Click="OnImproveDescription"
+                                ToolTip="{Binding [ImproveHint], Source={x:Static loc:Loc.Instance}}"
+                                Content="{Binding [Improve], Source={x:Static loc:Loc.Instance}}" />
 
                         <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
@@ -356,6 +362,30 @@
                 </DockPanel>
             </Border>
         </Grid>
+
+        <!-- Chat: the Perchance page as it is, ads included. Its browser starts the first time this is opened. -->
+        <Border x:Name="ChatPanel" Grid.Row="2" Style="{StaticResource Card}" Margin="16,0,16,16" Visibility="Collapsed">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="20,8,8,8">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Command}" Tag="&#xE774;" Click="OnOpenChatOutside"
+                            Content="{Binding [Chat_OpenOutside], Source={x:Static loc:Loc.Instance}}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Command}" Tag="&#xE72C;" Click="OnReloadChat"
+                            Content="{Binding [Chat_Reload], Source={x:Static loc:Loc.Instance}}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SectionTitle}"
+                                   Text="{Binding [Chat_Title], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                   Text="{Binding [Chat_About], Source={x:Static loc:Loc.Instance}}" />
+                    </StackPanel>
+                </DockPanel>
+                <Border x:Name="ImproveSteps" DockPanel.Dock="Top" Visibility="Collapsed" Margin="12,0,12,8" Padding="16,10"
+                        Background="{StaticResource AccentSoft}" CornerRadius="10">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding [Improve_Steps], Source={x:Static loc:Loc.Instance}}" />
+                </Border>
+                <wv2:WebView2 x:Name="ChatBrowser" FlowDirection="LeftToRight" Margin="1,0,1,12"
+                              DefaultBackgroundColor="#1E1F22" />
+            </DockPanel>
+        </Border>
 
         <!-- Browser panel: kept 1px tall when hidden so the page keeps running normally -->
         <Border Grid.Row="3" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0">

@@ -37,6 +37,8 @@ public partial class MainWindow : Window
     private DateTime _startedAt;
     private bool _browserOpen;
     private bool _autoOpenedBrowser;
+    private ChatView? _chat;
+    private bool _chatOpen;
     private bool _loadingUi;
     private HistoryRow? _current;
 
@@ -872,6 +874,7 @@ public partial class MainWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        if (_chatOpen) return; // these shortcuts are for the image view, and the chat page has its own
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         if (ctrl && !shift && e.Key == Key.S && SaveButton.IsEnabled)
@@ -1044,6 +1047,83 @@ public partial class MainWindow : Window
         });
         _ = _bridge?.SetBrowserVisibleAsync(open);
     }
+
+    // ---------- chat ----------
+
+    private async void OnToggleChat(object sender, RoutedEventArgs e)
+    {
+        _chatOpen = !_chatOpen;
+        ImagesView.Visibility = _chatOpen ? Visibility.Collapsed : Visibility.Visible;
+        ChatPanel.Visibility = _chatOpen ? Visibility.Visible : Visibility.Collapsed;
+        ChatButton.Tag = _chatOpen ? "\uEB9F" : "\uE8BD";
+        ChatButton.SetBinding(ContentProperty, new Binding(_chatOpen ? "[ShowImages]" : "[ShowChat]") { Source = Loc.Instance });
+        if (_chatOpen)
+        {
+            await StartChatAsync();
+        }
+        else if (ImproveSteps.Visibility == Visibility.Visible)
+        {
+            // Back from improving a description: with the idea selected, pasting the answer replaces it.
+            ImproveSteps.Visibility = Visibility.Collapsed;
+            PromptBox.Focus();
+            PromptBox.SelectAll();
+        }
+    }
+
+    /// <summary>
+    /// Copies the idea with a ready request and opens the chat. The user pastes, sends and copies the
+    /// answer: the app doesn't touch the chat page.
+    /// </summary>
+    private void OnImproveDescription(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(PromptBox.Text))
+        {
+            SetStatus(L["Err_prompt_required"]);
+            PromptBox.Focus();
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(DescriptionRequest.For(PromptBox.Text));
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetStatus(L["Status_ClipboardBusy"]);
+            return;
+        }
+        ImproveSteps.Visibility = Visibility.Visible;
+        OnToggleChat(sender, e);
+    }
+
+    /// <summary>Starts the chat browser on first use, so people who never open the chat never load its page.</summary>
+    private async Task StartChatAsync()
+    {
+        if (_chat == null)
+        {
+            _chat = new ChatView(ChatBrowser);
+            _chat.OutsideLink += (_, url) => StartShell(new ProcessStartInfo(url) { UseShellExecute = true });
+            _chat.Loaded += (_, ok) =>
+            {
+                // While an image is being made the status line belongs to it.
+                if (_chatOpen && _cts == null && _batchCts == null)
+                    SetStatus(L[ok ? "Status_Ready" : "Chat_LoadFailed"]);
+            };
+        }
+        try { await _chat.StartAsync(Path.Combine(DataFolder, "webview")); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SetStatus(L["Status_InitFailed"] + " (" + ex.Message + ")");
+        }
+    }
+
+    private async void OnReloadChat(object sender, RoutedEventArgs e)
+    {
+        await StartChatAsync();
+        _chat?.Reload();
+    }
+
+    private void OnOpenChatOutside(object sender, RoutedEventArgs e) =>
+        StartShell(new ProcessStartInfo(ChatPage.Url) { UseShellExecute = true });
 
     private void OnToggleLanguage(object sender, RoutedEventArgs e)
     {
