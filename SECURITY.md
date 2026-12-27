@@ -21,10 +21,9 @@ unless you would rather not be.
 
 Knowing this helps you judge whether something is a real problem.
 
-- The app talks to two services. It opens perchance.org in an embedded Microsoft
-  Edge WebView2 browser to make images, and downloads the finished images from
-  perchance.org or user.uploads.dev. It uses api.github.com, github.com and
-  githubusercontent.com to check for and download updates.
+- The app talks to two places: perchance.org, through an embedded Microsoft
+  Edge WebView2 browser, to make images, and api.github.com and github.com to
+  check for and download updates.
 - Updates come only from the releases of this repository, only over HTTPS and
   only from GitHub hosts. Before installing, the app checks the downloaded zip
   against the SHA-256 checksum GitHub publishes for it, and stops if they don't

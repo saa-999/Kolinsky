@@ -7,7 +7,6 @@ body:
     attributes:
       value: |
         Thanks for reporting. Please search [existing issues](https://github.com/saa-999/Kolinsky/issues?q=is%3Aissue) first.
-        You can write in English or Arabic. تقدر تكتب بالعربي.
         For security problems, use [private reporting](https://github.com/saa-999/Kolinsky/security/advisories/new) instead.
 
   - type: input
@@ -15,7 +14,7 @@ body:
     attributes:
       label: Kolinsky version
       description: Shown in the gear menu at the top right.
-      placeholder: "0.4.1"
+      placeholder: "0.2.1"
     validations:
       required: true
 
@@ -25,20 +24,6 @@ body:
       label: Windows version
       description: Run `winver` if you're not sure.
       placeholder: "Windows 11 24H2"
-    validations:
-      required: true
-
-  - type: dropdown
-    id: area
-    attributes:
-      label: Where is the problem?
-      options:
-        - Making an image
-        - The window, buttons or texts
-        - History, saving or copying
-        - AI apps (MCP)
-        - Installing or updating Kolinsky
-        - Something else
     validations:
       required: true
 
@@ -65,18 +50,11 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: mcp-client
-    attributes:
-      label: AI app and its version
-      description: Only for problems with AI apps (MCP).
-      placeholder: "Claude Desktop 1.2.3, VS Code 1.107 or ChatGPT Desktop"
-
   - type: textarea
     id: what-happened
     attributes:
       label: What happened
-      description: Include the exact text from the status bar, or the message the AI app showed.
+      description: Include the exact text from the status bar if there was a message.
     validations:
       required: true
 
@@ -88,17 +66,6 @@ body:
         1. Type "a red fox in snow"
         2. Pick the Anime style
         3. Click Generate
-    validations:
-      required: true
-
-  - type: dropdown
-    id: regression
-    attributes:
-      label: Did it work before?
-      options:
-        - "Yes, in an older version"
-        - "No, it never worked"
-        - "I don't know"
     validations:
       required: true
 
