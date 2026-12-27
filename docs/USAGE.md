@@ -77,6 +77,24 @@ Under the preview you can save the image somewhere else, copy it to paste into
 another app, or copy its link. You can also drag the image from the preview
 straight into a folder, a chat or an editor.
 
+## AI chat
+
+Click **AI chat** at the top to swap the image view for a chat page, and
+**Back to images** to return. An image that is being made carries on in the
+background.
+
+The chat is Perchance's own page, `perchance.org/ai-character-chat`, shown as it
+is. You type on the page yourself; Kolinsky doesn't read or change what you
+write. Some things to know:
+
+- It's free because the page shows ads. Perchance says its services are for
+  people aged 18 and over.
+- Chats are kept in Kolinsky's built-in browser on your computer. The page has
+  its own export button if you want a copy.
+- Links to other sites, ads included, open in your normal browser.
+- If the page is stuck, press **Reload**. If it asks you to confirm you're
+  human, do it on the page.
+
 ## Keyboard shortcuts
 
 | Keys | What it does |
