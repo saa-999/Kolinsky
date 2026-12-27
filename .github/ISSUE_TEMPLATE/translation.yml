@@ -1,0 +1,48 @@
+name: Text or translation
+description: A word or sentence in the app or the docs is wrong, unclear or missing.
+title: "[Text] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Arabic. تقدر تكتب بالعربي.
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: Which language has the problem?
+      options:
+        - Arabic
+        - English
+        - Both
+    validations:
+      required: true
+
+  - type: input
+    id: place
+    attributes:
+      label: Where is it?
+      description: The button, message or page. A screenshot below helps too.
+      placeholder: "The gear menu, under AI apps (MCP)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Text now
+    validations:
+      required: true
+
+  - type: textarea
+    id: better
+    attributes:
+      label: Better text
+      description: Leave this empty if you're not sure.
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Why, or a screenshot
+      description: Optional.

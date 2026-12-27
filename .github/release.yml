@@ -1,0 +1,23 @@
+# Groups the pull requests in the notes that GitHub writes for each release.
+# Users read these notes from "What's new" in the app.
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - question
+      - wontfix
+  categories:
+    - title: New
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+        - accessibility
+    - title: Docs
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"

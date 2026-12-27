@@ -6,6 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        You can write in English or Arabic. تقدر تكتب بالعربي.
         For larger changes, describe the design here before anyone writes code.
         See [CONTRIBUTING.md](https://github.com/saa-999/Kolinsky/blob/main/CONTRIBUTING.md) for what fits the project.
 
@@ -29,9 +30,7 @@ body:
     id: solution
     attributes:
       label: Proposed solution
-      description: How it should work. For bigger features include the design, the UI, edge cases and anything that touches security or updates.
-    validations:
-      required: true
+      description: Optional. How it should work. For bigger features include the design, the UI, edge cases and anything that touches security or updates.
 
   - type: textarea
     id: alternatives
@@ -46,7 +45,10 @@ body:
       options:
         - label: Window and UI
         - label: Core library (Kolinsky.Core)
-        - label: Perchance bridge (WebView2)
+        - label: Making images (WebView2 and Perchance)
+        - label: History
+        - label: AI apps and the MCP server (Kolinsky.Mcp)
+        - label: Arabic or English texts
         - label: Updater
         - label: Release and CI
         - label: Docs
@@ -55,7 +57,7 @@ body:
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: How we'll know it's done.
+      description: Optional. How we'll know it's done.
       placeholder: |
         - A user can ...
         - Tests cover ...
@@ -65,8 +67,8 @@ body:
     attributes:
       label: Will you work on this?
       options:
-        - Yes, I'll open a pull request
-        - I can help test
-        - No
+        - "Yes, I'll open a pull request"
+        - "I can help test"
+        - "No"
     validations:
       required: true
