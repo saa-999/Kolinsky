@@ -66,16 +66,28 @@ Right-click an image to:
 - make another like it (same description and settings, new random seed),
 - copy its description,
 - put its settings back in the form, including its seed,
+- add it to your favorites, or remove it from them,
 - delete it (or select it and press Delete).
 
-"Clear all" deletes every saved image.
+Favorites have a star. You can also star the image shown with "Add to
+favorites" under the preview. A starred image stays until you delete it
+yourself, and the app asks you before it does.
 
-The history keeps the newest 200 images. Everything is stored in
+"Clear all" deletes every saved image except your favorites.
+
+The history keeps the newest 200 images. Favorites are kept on top of that and
+don't count. Everything is stored in
 `%LOCALAPPDATA%\Kolinsky`; "Open folder" under the preview takes you there.
 
 Under the preview you can save the image somewhere else, copy it to paste into
 another app, or copy its link. You can also drag the image from the preview
 straight into a folder, a chat or an editor.
+
+"WhatsApp sticker…" saves an image with a transparent background as a
+sticker: a WebP file of 512x512 pixels and at most 100 KB, which are
+[WhatsApp's rules](https://github.com/WhatsApp/stickers). Empty space around
+the subject is cut off so it fills the sticker. For an image with a
+background, turn on "Transparent background" and make it again first.
 
 ## Keyboard shortcuts
 
