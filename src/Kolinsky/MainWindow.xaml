@@ -241,6 +241,12 @@
                                     ToolTip="Ctrl + Shift + C" Click="OnCopyImage" Content="{Binding [CopyImage], Source={x:Static loc:Loc.Instance}}" />
                             <Button x:Name="CopyLinkButton" Style="{StaticResource Command}" Tag="&#xE71B;" IsEnabled="False"
                                     Click="OnCopyLink" Content="{Binding [CopyLink], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="FavoriteButton" Style="{StaticResource Command}" Tag="&#xE734;" IsEnabled="False"
+                                    ToolTip="{Binding [FavoriteHint], Source={x:Static loc:Loc.Instance}}"
+                                    Click="OnToggleFavorite" Content="{Binding [FavoriteAdd], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="StickerButton" Style="{StaticResource Command}" Tag="&#xE76E;" IsEnabled="False"
+                                    ToolTip="{Binding [SaveStickerHint], Source={x:Static loc:Loc.Instance}}"
+                                    Click="OnSaveSticker" Content="{Binding [SaveSticker], Source={x:Static loc:Loc.Instance}}" />
                             <Button Style="{StaticResource Command}" Tag="&#xE838;"
                                     Click="OnOpenFolder" Content="{Binding [OpenFolder], Source={x:Static loc:Loc.Instance}}" />
                         </WrapPanel>
@@ -296,7 +302,7 @@
                                  SelectionChanged="OnHistorySelected" MouseDoubleClick="OnHistoryDoubleClick"
                                  KeyDown="OnHistoryKeyDown">
                             <ListBox.ContextMenu>
-                                <ContextMenu>
+                                <ContextMenu Opened="OnHistoryMenuOpened">
                                     <MenuItem Click="OnOpenImage"
                                               Header="{Binding [OpenImage], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnMakeAnother"
@@ -305,6 +311,8 @@
                                               Header="{Binding [CopyPrompt], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnUseSettings"
                                               Header="{Binding [UseSettings], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem x:Name="FavoriteMenuItem" Click="OnToggleFavorite"
+                                              Header="{Binding [FavoriteAdd], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnDeleteItem" InputGestureText="Del"
                                               Header="{Binding [Delete], Source={x:Static loc:Loc.Instance}}" />
                                 </ContextMenu>
@@ -320,6 +328,20 @@
                                                 </Border.Background>
                                             </Border>
                                         </Border>
+                                        <TextBlock DockPanel.Dock="Right" Text="&#xE735;" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="14" VerticalAlignment="Center" Margin="8,0,4,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Prompt}" TextTrimming="CharacterEllipsis"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Left" />
