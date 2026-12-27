@@ -8,7 +8,7 @@ function Pic($name,$kind){
   $g=[Drawing.Graphics]::FromImage($b); $g.SmoothingMode='AntiAlias'
   if($kind -eq 'opaque'){$g.Clear([Drawing.Color]::SteelBlue)}
   if($kind -eq 'noise'){
-    $r=New-Object Random 3
+    $r=New-Object Random 3; $gp=New-Object Drawing.Drawing2D.GraphicsPath; $gp.AddEllipse(60,60,380,640); $g.SetClip($gp); $g.Clear([Drawing.Color]::Gray)
     for($i=0;$i -lt 60000;$i++){ $br=New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255,$r.Next(256),$r.Next(256),$r.Next(256))); $g.FillRectangle($br,60+$r.Next(380),60+$r.Next(620),3,3); $br.Dispose() }
   } else {
     $br=New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.Rectangle]::new(100,200,300,300)),([Drawing.Color]::Orange),([Drawing.Color]::Red),45
@@ -66,6 +66,6 @@ Stop-Process $p -Force -ErrorAction SilentlyContinue
 Get-Content "$out\result.txt"
 
 $enc=[Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | ? MimeType -eq 'image/jpeg'
-$ep=New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0]=New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality),[long]62
+$ep=New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0]=[Drawing.Imaging.EncoderParameter]::new([Drawing.Imaging.Encoder]::Quality,[long]62)
 Get-ChildItem $out -Filter *.png | % { $i=[Drawing.Image]::FromFile($_.FullName); $m=New-Object IO.MemoryStream; $i.Save($m,$enc,$ep); $i.Dispose(); "IMG $($_.BaseName).jpg"; $x=[Convert]::ToBase64String($m.ToArray()); for($k=0;$k -lt $x.Length;$k+=4000){"B64 "+$x.Substring($k,[Math]::Min(4000,$x.Length-$k))} }
 Get-ChildItem $out -Filter *.webp | % { "IMG $($_.Name)"; $x=[Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); for($k=0;$k -lt $x.Length;$k+=4000){"B64 "+$x.Substring($k,[Math]::Min(4000,$x.Length-$k))} }
