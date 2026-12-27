@@ -48,7 +48,11 @@ Turn it off and keep the same number to get a similar image again from the
 same description, which is useful when you want to change one word and compare.
 
 Transparent background removes the background, which is handy for stickers,
-icons and cut-outs.
+icons and cut-outs. "WhatsApp sticker…" under the preview saves such an
+image as a sticker: a WebP file of 512x512 pixels and at most 100 KB, which are
+[WhatsApp's rules](https://github.com/WhatsApp/stickers). Empty space around
+the subject is cut off so it fills the sticker. For an image with a
+background, turn this option on and make it again first.
 
 "Things to avoid" lists what you don't want in the image. It starts with a
 few common ones, including NSFW content, blur, text and watermarks.
@@ -82,12 +86,6 @@ don't count. Everything is stored in
 Under the preview you can save the image somewhere else, copy it to paste into
 another app, or copy its link. You can also drag the image from the preview
 straight into a folder, a chat or an editor.
-
-"WhatsApp sticker…" saves an image with a transparent background as a
-sticker: a WebP file of 512x512 pixels and at most 100 KB, which are
-[WhatsApp's rules](https://github.com/WhatsApp/stickers). Empty space around
-the subject is cut off so it fills the sticker. For an image with a
-background, turn on "Transparent background" and make it again first.
 
 ## Keyboard shortcuts
 
