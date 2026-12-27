@@ -39,13 +39,13 @@ function Pick($n){ (Rows)[$n].GetCurrentPattern([Windows.Automation.SelectionIte
 function Check($what,$ok){ $m=if($ok){'PASS'}else{'FAIL'}; "$m $what" | Tee-Object -Append "$out\result.txt" }
 function Sticker($name){
   Click (ById 'StickerButton'); Start-Sleep 5; Shot "dialog-$name"
-  $t="$out\$name.webp"; [Windows.Forms.SendKeys]::SendWait($t); Start-Sleep -Milliseconds 400; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2
-  "status: $(Status)"; if(Test-Path $t){ $by=[IO.File]::ReadAllBytes($t); "size $($by.Length) kind $([Text.Encoding]::ASCII.GetString($by,12,4)) w $(1+$by[24]+256*$by[25]) h $(1+$by[27]+256*$by[28])"; Check "$name sticker 512x512 <=100000" ($by.Length -le 100000 -and (1+$by[24]+256*$by[25]) -eq 512 -and (1+$by[27]+256*$by[28]) -eq 512) } else { Check "$name sticker saved" $false } }
+  $file="$out\$name.webp"; [Windows.Forms.SendKeys]::SendWait($file); Start-Sleep -Milliseconds 400; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2
+  "status: $(Status)"; if(Test-Path $file){ $by=[IO.File]::ReadAllBytes($file); "size $($by.Length) kind $([Text.Encoding]::ASCII.GetString($by,12,4)) w $(1+$by[24]+256*$by[25]) h $(1+$by[27]+256*$by[28])"; Check "$name sticker 512x512 <=100000" ($by.Length -le 100000 -and (1+$by[24]+256*$by[25]) -eq 512 -and (1+$by[27]+256*$by[28]) -eq 512) } else { Check "$name sticker saved" $false } }
 try {
   Check 'old history opens with 3 images' ((Rows).Count -eq 3)
   "ready: $(Status)"
   Pick 0; Click (ById 'FavoriteButton'); Start-Sleep 1; "status: $(Status)"; Shot 'ar-favorite'
-  Check 'star saved to disk' ((Get-Content "$h\index.json" -Raw | ConvertFrom-Json | ? Id -eq 'c').IsFavorite)
+  Check 'star saved to disk' (((Get-Content "$h\index.json" -Raw | ConvertFrom-Json) | ? Id -eq 'c').IsFavorite)
   Sticker 'cut'
   Pick 2; Sticker 'noise'
   Pick 1; Click (ById 'StickerButton'); Start-Sleep 5; "status: $(Status)"; Shot 'ar-opaque'
@@ -64,3 +64,8 @@ try {
 Check 'app still running' (-not $p.HasExited)
 Stop-Process $p -Force -ErrorAction SilentlyContinue
 Get-Content "$out\result.txt"
+
+$enc=[Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | ? MimeType -eq 'image/jpeg'
+$ep=New-Object Drawing.Imaging.EncoderParameters 1; $ep.Param[0]=New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality),[long]62
+Get-ChildItem $out -Filter *.png | % { $i=[Drawing.Image]::FromFile($_.FullName); $m=New-Object IO.MemoryStream; $i.Save($m,$enc,$ep); $i.Dispose(); "IMG $($_.BaseName).jpg"; $x=[Convert]::ToBase64String($m.ToArray()); for($k=0;$k -lt $x.Length;$k+=4000){"B64 "+$x.Substring($k,[Math]::Min(4000,$x.Length-$k))} }
+Get-ChildItem $out -Filter *.webp | % { "IMG $($_.Name)"; $x=[Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); for($k=0;$k -lt $x.Length;$k+=4000){"B64 "+$x.Substring($k,[Math]::Min(4000,$x.Length-$k))} }
