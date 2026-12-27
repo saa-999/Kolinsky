@@ -95,6 +95,17 @@ write. Some things to know:
 - If the page is stuck, press **Reload**. If it asks you to confirm you're
   human, do it on the page.
 
+### Improve a description
+
+Not sure how to describe an image in English? Write your idea in any language
+and press **Improve description** under the box. Kolinsky copies the idea with a
+ready request and opens the chat. Then:
+
+1. Paste it in the chat with Ctrl + V and send it.
+2. Copy the answer.
+3. Press **Back to images** and paste it over your idea, which is already
+   selected.
+
 ## Keyboard shortcuts
 
 | Keys | What it does |

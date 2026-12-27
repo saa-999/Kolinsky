@@ -944,7 +944,42 @@ public partial class MainWindow : Window
         ChatPanel.Visibility = _chatOpen ? Visibility.Visible : Visibility.Collapsed;
         ChatButton.Tag = _chatOpen ? "\uEB9F" : "\uE8BD";
         ChatButton.SetBinding(ContentProperty, new Binding(_chatOpen ? "[ShowImages]" : "[ShowChat]") { Source = Loc.Instance });
-        if (_chatOpen) await StartChatAsync();
+        if (_chatOpen)
+        {
+            await StartChatAsync();
+        }
+        else if (ImproveSteps.Visibility == Visibility.Visible)
+        {
+            // Back from improving a description: with the idea selected, pasting the answer replaces it.
+            ImproveSteps.Visibility = Visibility.Collapsed;
+            PromptBox.Focus();
+            PromptBox.SelectAll();
+        }
+    }
+
+    /// <summary>
+    /// Copies the idea with a ready request and opens the chat. The user pastes, sends and copies the
+    /// answer: the app doesn't touch the chat page.
+    /// </summary>
+    private void OnImproveDescription(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(PromptBox.Text))
+        {
+            SetStatus(L["Err_prompt_required"]);
+            PromptBox.Focus();
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(DescriptionRequest.For(PromptBox.Text));
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetStatus(L["Status_ClipboardBusy"]);
+            return;
+        }
+        ImproveSteps.Visibility = Visibility.Visible;
+        OnToggleChat(sender, e);
     }
 
     /// <summary>Starts the chat browser on first use, so people who never open the chat never load its page.</summary>

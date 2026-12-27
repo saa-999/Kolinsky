@@ -144,6 +144,10 @@
                             <TextBlock Style="{StaticResource Caption}"
                                        Text="{Binding [PromptHint], Source={x:Static loc:Loc.Instance}}" />
                         </DockPanel>
+                        <Button x:Name="ImproveButton" Style="{StaticResource Command}" Tag="&#xE70F;" Padding="10,0"
+                                HorizontalAlignment="Left" Margin="-6,6,0,0" Click="OnImproveDescription"
+                                ToolTip="{Binding [ImproveHint], Source={x:Static loc:Loc.Instance}}"
+                                Content="{Binding [Improve], Source={x:Static loc:Loc.Instance}}" />
 
                         <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
@@ -352,6 +356,10 @@
                                    Text="{Binding [Chat_About], Source={x:Static loc:Loc.Instance}}" />
                     </StackPanel>
                 </DockPanel>
+                <Border x:Name="ImproveSteps" DockPanel.Dock="Top" Visibility="Collapsed" Margin="12,0,12,8" Padding="16,10"
+                        Background="{StaticResource AccentSoft}" CornerRadius="10">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding [Improve_Steps], Source={x:Static loc:Loc.Instance}}" />
+                </Border>
                 <wv2:WebView2 x:Name="ChatBrowser" FlowDirection="LeftToRight" Margin="1,0,1,12"
                               DefaultBackgroundColor="#1E1F22" />
             </DockPanel>
