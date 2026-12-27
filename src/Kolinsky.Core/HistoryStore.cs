@@ -22,8 +22,6 @@ public sealed class HistoryStore
     }
 
     public string Folder { get; }
-
-    /// <summary>How many images to keep, not counting favorites.</summary>
     public int MaxItems { get; }
 
     /// <summary>Newest first.</summary>
@@ -114,9 +112,10 @@ public sealed class HistoryStore
         lock (_gate)
         {
             _items.Insert(0, item);
-            foreach (var old in OverLimit(_items).ToList())
+            while (_items.Count > MaxItems)
             {
-                _items.Remove(old);
+                var old = _items[^1];
+                _items.RemoveAt(_items.Count - 1);
                 TryDelete(PathOf(old));
             }
             SaveIndex();
@@ -134,44 +133,15 @@ public sealed class HistoryStore
         }
     }
 
-    /// <summary>
-    /// Stars or unstars an image. An unstarred image counts toward the limit again, but nothing is
-    /// deleted here: the next <see cref="Add"/> trims the list.
-    /// </summary>
-    public void SetFavorite(HistoryItem item, bool favorite)
-    {
-        lock (_gate)
-        {
-            var saved = _items.Find(i => i.Id == item.Id);
-            if (saved == null || saved.IsFavorite == favorite) return;
-            saved.IsFavorite = favorite;
-            try
-            {
-                SaveIndex();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Don't show a star that would be gone after a restart.
-                saved.IsFavorite = !favorite;
-                throw;
-            }
-        }
-    }
-
-    /// <summary>Deletes every image except the favorites.</summary>
     public void Clear()
     {
         lock (_gate)
         {
-            foreach (var i in _items.Where(i => !i.IsFavorite)) TryDelete(PathOf(i));
-            _items.RemoveAll(i => !i.IsFavorite);
+            foreach (var i in _items) TryDelete(PathOf(i));
+            _items.Clear();
             SaveIndex();
         }
     }
-
-    /// <summary>The oldest images past the limit. Favorites are never among them.</summary>
-    private IEnumerable<HistoryItem> OverLimit(IEnumerable<HistoryItem> newestFirst) =>
-        newestFirst.Where(i => !i.IsFavorite).Skip(MaxItems);
 
     private void SaveIndex()
     {
@@ -199,8 +169,8 @@ public sealed class HistoryStore
                                                        && !known.Contains(i.Id) && File.Exists(PathOf(i)))
                                             .Select(Repair))
                                .OrderByDescending(i => i.CreatedAt)
+                               .Take(MaxItems)
                                .ToList();
-            foreach (var old in OverLimit(merged).ToList()) merged.Remove(old);
             _items.Clear();
             _items.AddRange(merged);
         }

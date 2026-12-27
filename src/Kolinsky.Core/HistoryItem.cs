@@ -12,12 +12,6 @@ public sealed class HistoryItem
     public long? Seed { get; set; }
     public bool RemoveBackground { get; set; }
 
-    /// <summary>
-    /// Starred by the user. Favorites don't count toward the history limit and stay when the history is cleared.
-    /// Lists saved before this existed have no such field and load as false.
-    /// </summary>
-    public bool IsFavorite { get; set; }
-
     /// <summary>The image's hosted address, when the page gave one.</summary>
     public string? RemoteUrl { get; set; }
 

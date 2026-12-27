@@ -37,6 +37,8 @@ public partial class MainWindow : Window
     private DateTime _startedAt;
     private bool _browserOpen;
     private bool _autoOpenedBrowser;
+    private ChatView? _chat;
+    private bool _chatOpen;
     private bool _loadingUi;
     private HistoryRow? _current;
 
@@ -46,8 +48,6 @@ public partial class MainWindow : Window
 
     // Where a drag of the preview image started
     private Point? _dragStart;
-
-    private bool _makingSticker;
 
     // MCP: the pipe server, the name of the AI app whose image is being made, and a signal for "browser ready"
     private McpHost? _mcp;
@@ -464,7 +464,7 @@ public partial class MainWindow : Window
             var row = new HistoryRow(item, _history.PathOf(item));
             if (HistorySearchBox.Text.Length > 0) HistorySearchBox.Text = ""; // a search could hide the new image
             _rows.Insert(0, row);
-            RemoveTrimmedRows();
+            while (_rows.Count > _history.MaxItems) _rows.RemoveAt(_rows.Count - 1);
             HistoryList.SelectedItem = row; // shows it in the preview
 
             if (_autoOpenedBrowser) SetBrowserOpen(false);
@@ -707,21 +707,7 @@ public partial class MainWindow : Window
         SaveButton.IsEnabled = image != null;
         CopyButton.IsEnabled = image != null;
         CopyLinkButton.IsEnabled = !string.IsNullOrEmpty(row?.Item.RemoteUrl);
-        FavoriteButton.IsEnabled = row != null;
-        StickerButton.IsEnabled = image != null && !_makingSticker;
-        ShowFavoriteState();
     }
-
-    /// <summary>Makes the star button match the image shown.</summary>
-    private void ShowFavoriteState()
-    {
-        var favorite = _current?.IsFavorite == true;
-        FavoriteButton.Tag = favorite ? "\uE735" : "\uE734"; // filled or empty star
-        FavoriteButton.SetBinding(ContentProperty, FavoriteText(favorite));
-    }
-
-    private static Binding FavoriteText(bool favorite) =>
-        new(favorite ? "[FavoriteRemove]" : "[FavoriteAdd]") { Source = Loc.Instance };
 
     private void OnHistorySelected(object sender, SelectionChangedEventArgs e) =>
         ShowRow(HistoryList.SelectedItem as HistoryRow);
@@ -746,63 +732,6 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SetStatus(L.Format("Status_SaveFailed", ex.Message));
-        }
-    }
-
-    private async void OnSaveSticker(object sender, RoutedEventArgs e)
-    {
-        if (_current is not { } row || _makingSticker) return;
-        _makingSticker = true;
-        StickerButton.IsEnabled = false;
-        try
-        {
-            // The first start of the browser may still be going on.
-            if (!await _browserReady.Task || Browser.CoreWebView2 == null)
-            {
-                SetStatus(L["Status_InitFailed"]);
-                return;
-            }
-            SetStatus(L["Status_StickerMaking"]);
-            var sticker = await StickerMaker.MakeAsync(
-                Browser.CoreWebView2.Environment,
-                new System.Windows.Interop.WindowInteropHelper(this).Handle,
-                Path.Combine(AppContext.BaseDirectory, "Web"),
-                await File.ReadAllBytesAsync(row.FullPath));
-
-            var dialog = new SaveFileDialog
-            {
-                FileName = SafeFileName(row.Item.Prompt) + "-sticker" + WhatsAppSticker.Extension,
-                Filter = $"WhatsApp sticker (*{WhatsAppSticker.Extension})|*{WhatsAppSticker.Extension}",
-            };
-            if (dialog.ShowDialog(this) != true)
-            {
-                SetStatus(L["Status_Ready"]);
-                return;
-            }
-            await File.WriteAllBytesAsync(dialog.FileName, sticker);
-            SetStatus(L["Status_StickerSaved"]);
-        }
-        catch (StickerException ex)
-        {
-            SetStatus(ex.Reason switch
-            {
-                "opaque" => L["Status_StickerOpaque"],
-                "too_big" => L["Status_StickerTooBig"],
-                _ => L["Status_StickerFailed"],
-            });
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            SetStatus(L.Format("Status_SaveFailed", ex.Message));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            SetStatus(L["Status_StickerFailed"]);
-        }
-        finally
-        {
-            _makingSticker = false;
-            StickerButton.IsEnabled = Preview.Source != null;
         }
     }
 
@@ -872,6 +801,7 @@ public partial class MainWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        if (_chatOpen) return; // these shortcuts are for the image view, and the chat page has its own
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         if (ctrl && !shift && e.Key == Key.S && SaveButton.IsEnabled)
@@ -948,40 +878,9 @@ public partial class MainWindow : Window
             new Binding(HistorySearchBox.Text.Trim().Length > 0 ? "[HistoryNoMatch]" : "[HistoryEmpty]") { Source = Loc.Instance });
     }
 
-    private void OnHistoryMenuOpened(object sender, RoutedEventArgs e) =>
-        FavoriteMenuItem.SetBinding(HeaderedItemsControl.HeaderProperty,
-            FavoriteText((HistoryList.SelectedItem as HistoryRow)?.IsFavorite == true));
-
-    private void OnToggleFavorite(object sender, RoutedEventArgs e)
-    {
-        if (_current is not { } row) return;
-        try
-        {
-            _history.SetFavorite(row.Item, !row.IsFavorite);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            SetStatus(L.Format("Status_FavoriteFailed", ex.Message));
-            return;
-        }
-        row.RefreshFavorite();
-        ShowFavoriteState();
-        SetStatus(L[row.IsFavorite ? "Status_FavoriteAdded" : "Status_FavoriteRemoved"]);
-    }
-
-    /// <summary>Drops the rows whose images the history just deleted to stay within its limit.</summary>
-    private void RemoveTrimmedRows()
-    {
-        var kept = _history.Items.Select(i => i.Id).ToHashSet();
-        for (var i = _rows.Count - 1; i >= 0; i--)
-            if (!kept.Contains(_rows[i].Item.Id)) _rows.RemoveAt(i);
-    }
-
     private void OnDeleteItem(object sender, RoutedEventArgs e)
     {
         if (HistoryList.SelectedItem is not HistoryRow row) return;
-        if (row.IsFavorite && MessageBox.Show(this, L["DeleteFavoriteConfirm"], "Kolinsky", MessageBoxButton.YesNo,
-                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         ShowRow(null);
         _rows.Remove(row);
         _history.Remove(row.Item);
@@ -990,19 +889,10 @@ public partial class MainWindow : Window
     private void OnClearHistory(object sender, RoutedEventArgs e)
     {
         if (_rows.Count == 0) return;
-        var favorites = _rows.Count(r => r.IsFavorite);
-        if (favorites == _rows.Count)
-        {
-            SetStatus(L["Status_OnlyFavorites"]);
-            return;
-        }
-        var question = favorites == 0 ? L["ClearConfirm"] : L.Format("ClearConfirmKeep", _rows.Count - favorites, favorites);
-        if (MessageBox.Show(this, question, "Kolinsky", MessageBoxButton.YesNo, MessageBoxImage.Question)
+        if (MessageBox.Show(this, L["ClearConfirm"], "Kolinsky", MessageBoxButton.YesNo, MessageBoxImage.Question)
             != MessageBoxResult.Yes) return;
         ShowRow(null);
-        HistoryList.SelectedItem = null;
-        for (var i = _rows.Count - 1; i >= 0; i--)
-            if (!_rows[i].IsFavorite) _rows.RemoveAt(i);
+        _rows.Clear();
         _history.Clear();
     }
 
@@ -1044,6 +934,83 @@ public partial class MainWindow : Window
         });
         _ = _bridge?.SetBrowserVisibleAsync(open);
     }
+
+    // ---------- chat ----------
+
+    private async void OnToggleChat(object sender, RoutedEventArgs e)
+    {
+        _chatOpen = !_chatOpen;
+        ImagesView.Visibility = _chatOpen ? Visibility.Collapsed : Visibility.Visible;
+        ChatPanel.Visibility = _chatOpen ? Visibility.Visible : Visibility.Collapsed;
+        ChatButton.Tag = _chatOpen ? "\uEB9F" : "\uE8BD";
+        ChatButton.SetBinding(ContentProperty, new Binding(_chatOpen ? "[ShowImages]" : "[ShowChat]") { Source = Loc.Instance });
+        if (_chatOpen)
+        {
+            await StartChatAsync();
+        }
+        else if (ImproveSteps.Visibility == Visibility.Visible)
+        {
+            // Back from improving a description: with the idea selected, pasting the answer replaces it.
+            ImproveSteps.Visibility = Visibility.Collapsed;
+            PromptBox.Focus();
+            PromptBox.SelectAll();
+        }
+    }
+
+    /// <summary>
+    /// Copies the idea with a ready request and opens the chat. The user pastes, sends and copies the
+    /// answer: the app doesn't touch the chat page.
+    /// </summary>
+    private void OnImproveDescription(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(PromptBox.Text))
+        {
+            SetStatus(L["Err_prompt_required"]);
+            PromptBox.Focus();
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(DescriptionRequest.For(PromptBox.Text));
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            SetStatus(L["Status_ClipboardBusy"]);
+            return;
+        }
+        ImproveSteps.Visibility = Visibility.Visible;
+        OnToggleChat(sender, e);
+    }
+
+    /// <summary>Starts the chat browser on first use, so people who never open the chat never load its page.</summary>
+    private async Task StartChatAsync()
+    {
+        if (_chat == null)
+        {
+            _chat = new ChatView(ChatBrowser);
+            _chat.OutsideLink += (_, url) => StartShell(new ProcessStartInfo(url) { UseShellExecute = true });
+            _chat.Loaded += (_, ok) =>
+            {
+                // While an image is being made the status line belongs to it.
+                if (_chatOpen && _cts == null && _batchCts == null)
+                    SetStatus(L[ok ? "Status_Ready" : "Chat_LoadFailed"]);
+            };
+        }
+        try { await _chat.StartAsync(Path.Combine(DataFolder, "webview")); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SetStatus(L["Status_InitFailed"] + " (" + ex.Message + ")");
+        }
+    }
+
+    private async void OnReloadChat(object sender, RoutedEventArgs e)
+    {
+        await StartChatAsync();
+        _chat?.Reload();
+    }
+
+    private void OnOpenChatOutside(object sender, RoutedEventArgs e) =>
+        StartShell(new ProcessStartInfo(ChatPage.Url) { UseShellExecute = true });
 
     private void OnToggleLanguage(object sender, RoutedEventArgs e)
     {

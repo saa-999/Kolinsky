@@ -48,11 +48,7 @@ Turn it off and keep the same number to get a similar image again from the
 same description, which is useful when you want to change one word and compare.
 
 Transparent background removes the background, which is handy for stickers,
-icons and cut-outs. "WhatsApp sticker…" under the preview saves such an
-image as a sticker: a WebP file of 512x512 pixels and at most 100 KB, which are
-[WhatsApp's rules](https://github.com/WhatsApp/stickers). Empty space around
-the subject is cut off so it fills the sticker. For an image with a
-background, turn this option on and make it again first.
+icons and cut-outs.
 
 "Things to avoid" lists what you don't want in the image. It starts with a
 few common ones, including NSFW content, blur, text and watermarks.
@@ -70,22 +66,45 @@ Right-click an image to:
 - make another like it (same description and settings, new random seed),
 - copy its description,
 - put its settings back in the form, including its seed,
-- add it to your favorites, or remove it from them,
 - delete it (or select it and press Delete).
 
-Favorites have a star. You can also star the image shown with "Add to
-favorites" under the preview. A starred image stays until you delete it
-yourself, and the app asks you before it does.
+"Clear all" deletes every saved image.
 
-"Clear all" deletes every saved image except your favorites.
-
-The history keeps the newest 200 images. Favorites are kept on top of that and
-don't count. Everything is stored in
+The history keeps the newest 200 images. Everything is stored in
 `%LOCALAPPDATA%\Kolinsky`; "Open folder" under the preview takes you there.
 
 Under the preview you can save the image somewhere else, copy it to paste into
 another app, or copy its link. You can also drag the image from the preview
 straight into a folder, a chat or an editor.
+
+## AI chat
+
+Click **AI chat** at the top to swap the image view for a chat page, and
+**Back to images** to return. An image that is being made carries on in the
+background.
+
+The chat is Perchance's own page, `perchance.org/ai-character-chat`, shown as it
+is. You type on the page yourself; Kolinsky doesn't read or change what you
+write. Some things to know:
+
+- It's free because the page shows ads. Perchance says its services are for
+  people aged 18 and over.
+- Chats are kept in Kolinsky's built-in browser on your computer. The page has
+  its own export button if you want a copy.
+- Links to other sites, ads included, open in your normal browser.
+- If the page is stuck, press **Reload**. If it asks you to confirm you're
+  human, do it on the page.
+
+### Improve a description
+
+Not sure how to describe an image in English? Write your idea in any language
+and press **Improve description** under the box. Kolinsky copies the idea with a
+ready request and opens the chat. Then:
+
+1. Paste it in the chat with Ctrl + V and send it.
+2. Copy the answer.
+3. Press **Back to images** and paste it over your idea, which is already
+   selected.
 
 ## Keyboard shortcuts
 

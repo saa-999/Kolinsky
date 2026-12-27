@@ -1,11 +1,10 @@
-using System.ComponentModel;
 using System.Windows.Media.Imaging;
 using Kolinsky.Core;
 
 namespace Kolinsky;
 
 /// <summary>One line in the history list.</summary>
-public sealed class HistoryRow : INotifyPropertyChanged
+public sealed class HistoryRow
 {
     public HistoryRow(HistoryItem item, string fullPath)
     {
@@ -17,14 +16,6 @@ public sealed class HistoryRow : INotifyPropertyChanged
     public string FullPath { get; }
     public string Prompt => Item.Prompt;
     public string Details => $"{Item.Resolution} · {Item.CreatedAt.LocalDateTime:yyyy-MM-dd HH:mm}";
-
-    public bool IsFavorite => Item.IsFavorite;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    /// <summary>Call after the item's star changed, so the list redraws it.</summary>
-    public void RefreshFavorite() =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsFavorite)));
 
     private BitmapImage? _thumb;
 
