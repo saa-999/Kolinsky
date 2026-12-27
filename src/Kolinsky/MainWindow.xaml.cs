@@ -547,7 +547,7 @@ public partial class MainWindow : Window
         try
         {
             var root = Path.Combine(DataFolder, "chatgpt-marketplace");
-            var command = McpSetup.PrepareChatGptMarketplace(root, McpExePath, _settings.McpWaitTime);
+            var command = McpSetup.PrepareChatGptMarketplace(root, McpExePath);
             Clipboard.SetText(command);
             McpStatusText.Text = L["Mcp_CopiedChatGpt"];
         }

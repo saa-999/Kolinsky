@@ -32,18 +32,11 @@ public static class McpSetup
     }.ToJsonString(Indented);
 
     /// <summary>
-    /// ChatGPT stops waiting for a tool after 60 seconds unless the plugin says otherwise. This is added to
-    /// the app's own wait so there is time to start Kolinsky, and Kolinsky's answer always arrives first.
-    /// </summary>
-    private static readonly TimeSpan ChatGptExtraWait = TimeSpan.FromSeconds(30);
-
-    /// <summary>
     /// Prepares a private ChatGPT Desktop marketplace. It points at the actual installed
     /// MCP executable, not a copied executable that would become stale after an update.
     /// The user registers the marketplace explicitly; no ChatGPT configuration is modified.
     /// </summary>
-    /// <param name="appWaitTime">How long Kolinsky.Mcp.exe waits for the app, <see cref="AppSettings.McpWaitTime"/>.</param>
-    public static string PrepareChatGptMarketplace(string root, string exePath, TimeSpan appWaitTime)
+    public static string PrepareChatGptMarketplace(string root, string exePath)
     {
         root = Path.GetFullPath(root);
         exePath = Path.GetFullPath(exePath);
@@ -51,37 +44,34 @@ public static class McpSetup
             throw new FileNotFoundException("The Kolinsky MCP executable is missing.", exePath);
 
         var pluginFolder = Path.Combine(root, "plugins", ServerKey);
-        var manifestFolder = Path.Combine(pluginFolder, ".codex-plugin");
         var marketplaceFolder = Path.Combine(root, ".agents", "plugins");
-        Directory.CreateDirectory(manifestFolder);
+        Directory.CreateDirectory(pluginFolder);
         Directory.CreateDirectory(marketplaceFolder);
 
-        // Codex's own plugin format. The portable format (plugin.json and mcp.json in the plugin folder)
-        // refuses a full path in "command" and has no timeout setting, so the server never started from it.
-        WriteJson(Path.Combine(manifestFolder, "plugin.json"), new JsonObject
+        WriteJson(Path.Combine(pluginFolder, "plugin.json"), new JsonObject
         {
+            ["$schema"] = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
             ["name"] = ServerKey,
-            // Codex keeps a copy per version, so change this whenever the files below change.
-            ["version"] = "1.1.0",
+            ["version"] = "1.0.0",
             ["description"] = "Generate images with your local Kolinsky app and retrieve its image history.",
-            ["mcpServers"] = "./.mcp.json",
+            ["extensions"] = new JsonObject
+            {
+                ["com.openai"] = new JsonObject { ["requires_local_executor"] = true },
+            },
         });
-        WriteJson(Path.Combine(pluginFolder, ".mcp.json"), new JsonObject
+        WriteJson(Path.Combine(pluginFolder, "mcp.json"), new JsonObject
         {
+            ["$schema"] = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
             ["mcpServers"] = new JsonObject
             {
                 [ServerKey] = new JsonObject
                 {
+                    ["type"] = "stdio",
                     ["command"] = exePath,
                     ["cwd"] = Path.GetDirectoryName(exePath),
-                    ["tool_timeout_sec"] = (int)Math.Ceiling((appWaitTime + ChatGptExtraWait).TotalSeconds),
                 },
             },
         });
-
-        // Kolinsky 0.4.1 wrote the portable format, and Codex reads it first when it is there.
-        File.Delete(Path.Combine(pluginFolder, "plugin.json"));
-        File.Delete(Path.Combine(pluginFolder, "mcp.json"));
 
         // Publish the catalog only after both plugin manifests exist.
         WriteJson(Path.Combine(marketplaceFolder, "marketplace.json"), new JsonObject
