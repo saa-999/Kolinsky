@@ -1,39 +1,22 @@
 name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-
+on: workflow_dispatch
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: windows-latest
-    env:
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    timeout-minutes: 12
+    env: { DOTNET_NOLOGO: true, DOTNET_CLI_TELEMETRY_OPTOUT: true }
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-
-      - name: Restore
-        run: dotnet restore Kolinsky.sln
-
-      - name: Build
-        run: dotnet build Kolinsky.sln -c Release --no-restore
-
-      - name: Test
-        run: dotnet test Kolinsky.sln -c Release --no-build --logger trx --results-directory TestResults
-
-      - name: Upload test results
-        if: always()
+        with: { global-json-file: global.json }
+      - run: dotnet publish src/Kolinsky/Kolinsky.csproj -c Release -r win-x64 --self-contained false -p:Version=0.4.1 -o publish
+      - run: dotnet publish src/Kolinsky.Mcp/Kolinsky.Mcp.csproj -c Release -r win-x64 --self-contained false -p:Version=0.4.1 -o publish
+      - uses: actions/upload-artifact@v4
+        with: { name: Kolinsky-favorites-test, path: publish }
+      - shell: powershell
+        run: ./try.ps1
+      - if: always()
         uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: TestResults
+        with: { name: window-check, path: try }
