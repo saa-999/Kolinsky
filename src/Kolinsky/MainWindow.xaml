@@ -395,6 +395,12 @@
         <!-- Status bar -->
         <Border Grid.Row="4" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="20,7">
             <DockPanel>
+                <Button x:Name="GitHubStarButton" DockPanel.Dock="Right" Style="{StaticResource Command}"
+                        Tag="&#xE735;" MinHeight="24" Padding="8,0" FontSize="11" Margin="8,0,0,0"
+                        VerticalAlignment="Center" Click="OnOpenGitHub"
+                        Content="{Binding [GitHubStar], Source={x:Static loc:Loc.Instance}}"
+                        ToolTip="{Binding [GitHubStarHint], Source={x:Static loc:Loc.Instance}}"
+                        AutomationProperties.Name="{Binding [GitHubStar], Source={x:Static loc:Loc.Instance}}" />
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" FontSize="11" MaxWidth="560"
                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0,0,0"
                            Text="{Binding [Disclaimer], Source={x:Static loc:Loc.Instance}}"

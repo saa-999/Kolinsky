@@ -44,6 +44,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["AppTitle"] = ("Kolinsky — free AI images", "كولينسكي — صور بالذكاء الاصطناعي مجانًا"),
         ["AppName"] = ("Kolinsky", "كولينسكي"),
         ["Tagline"] = ("Free AI images", "صور بالذكاء الاصطناعي مجانًا"),
+        ["GitHubStar"] = ("Give us a star on GitHub", "ادعمنا بنجمة على GitHub"),
+        ["GitHubStarHint"] = ("Open the Kolinsky repository to leave a star.", "افتح مستودع كولينسكي لإضافة نجمة."),
         ["Options"] = ("Options", "الخيارات"),
         ["Settings"] = ("Settings", "الإعدادات"),
         ["Updates"] = ("Updates", "التحديثات"),
