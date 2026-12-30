@@ -836,6 +836,9 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnOpenGitHub(object sender, RoutedEventArgs e) =>
+        StartShell(new ProcessStartInfo("https://github.com/saa-999/Kolinsky") { UseShellExecute = true });
+
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
         var args = _current != null && File.Exists(_current.FullPath)
