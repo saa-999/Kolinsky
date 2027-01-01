@@ -13,7 +13,7 @@ $A=[Windows.Automation.AutomationElement]; $T=[Windows.Automation.TreeScope]; $S
 function Start-App { $script:p=Start-Process "$pwd\publish\Kolinsky.exe" -PassThru; for($i=0;$i -lt 60 -and $p.MainWindowHandle -eq [IntPtr]::Zero;$i++){Start-Sleep -Milliseconds 500;$p.Refresh()}; $script:w=$A::FromHandle($p.MainWindowHandle); Start-Sleep 5; [M]::SetForegroundWindow($p.MainWindowHandle) | Out-Null }
 function ById($id){ $w.FindFirst($T::Descendants,(New-Object Windows.Automation.PropertyCondition $A::AutomationIdProperty,$id)) }
 function ByName($n){ $w.FindFirst($T::Descendants,(New-Object Windows.Automation.PropertyCondition $A::NameProperty,$n)) }
-function Tiles { (ById 'StyleBox').FindAll($T::Descendants,(New-Object Windows.Automation.PropertyCondition $A::ControlTypeProperty,[Windows.Automation.ControlType]::ListItem)) }
+function Tiles { (ById 'StyleBox').FindAll($T::Descendants,(New-Object Windows.Automation.PropertyCondition $A::ClassNameProperty,'ListBoxItem')) }
 function Sel { (Tiles | ? { $_.GetCurrentPattern($SI).Current.IsSelected } | % { $_.Current.Name }) -join '|' }
 function Mid($e){ $r=$e.Current.BoundingRectangle; ,@([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)) }
 function Shot($n){ $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $s.Width,$s.Height; $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$out\$n.png"); $g.Dispose(); $b.Dispose() }
