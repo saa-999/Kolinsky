@@ -33,8 +33,10 @@ seed number, so you get different images instead of the same one four times.
 
 Style adds a few words to the end of your description to push the look in one
 direction: photo, cinematic, anime, digital art, oil painting, watercolor,
-pixel art, 3D render, pencil sketch or flat icon. Choose "No style" to send
-your text as it is.
+pixel art, 3D render, pencil sketch or flat icon. Each one is a button with a
+small picture of the same cat in that style, so you can see the look before you
+pick it. The pictures only show the look; they weren't made by the generator.
+Choose "No style" to send your text as it is.
 
 Size sets the image size. The page supports 512x512, 512x768, 768x512 and
 768x768.

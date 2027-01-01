@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\src\Kolinsky\Assets\styles\*.png" LinkBase="styles" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Kolinsky.Core\Kolinsky.Core.csproj" />
   </ItemGroup>
 

@@ -265,11 +265,10 @@ public partial class MainWindow : Window
 
     private void FillChoices()
     {
-        var style = (StyleBox.SelectedItem as Choice)?.Key ?? _settings.LastOptions.StyleKey;
+        var style = (StyleBox.SelectedItem as StyleTile)?.Key ?? _settings.LastOptions.StyleKey;
         StyleBox.ItemsSource = StylePresets.All
-            .Select(p => new Choice(p.Key, L.IsArabic ? p.NameAr : p.NameEn)).ToList();
-        StyleBox.SelectedItem = StyleBox.Items.Cast<Choice>().FirstOrDefault(c => c.Key == style)
-                                ?? StyleBox.Items[0];
+            .Select(p => new StyleTile(p.Key, L.IsArabic ? p.NameAr : p.NameEn)).ToList();
+        SelectStyle(style);
 
         if (ResolutionBox.ItemsSource == null)
             ResolutionBox.ItemsSource = GenerationOptions.Resolutions;
@@ -292,12 +291,20 @@ public partial class MainWindow : Window
         _loadingUi = wasLoading;
     }
 
+    private void SelectStyle(string? key) =>
+        StyleBox.SelectedItem = StyleBox.Items.Cast<StyleTile>().FirstOrDefault(t => t.Key == key) ?? StyleBox.Items[0];
+
+    /// <summary>Ctrl + click takes the selection off a tile. That means "No style", so show it as picked.</summary>
+    private void OnStyleChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (StyleBox.SelectedItem == null && StyleBox.HasItems) StyleBox.SelectedIndex = 0;
+    }
+
     private void ApplyOptions(GenerationOptions o)
     {
         PromptBox.Text = o.Prompt;
         NegativeBox.Text = o.NegativePrompt;
-        StyleBox.SelectedItem = StyleBox.Items.Cast<Choice>().FirstOrDefault(c => c.Key == o.StyleKey)
-                                ?? StyleBox.Items[0];
+        SelectStyle(o.StyleKey);
         ResolutionBox.SelectedItem = GenerationOptions.Resolutions.Contains(o.Resolution) ? o.Resolution : "512x768";
         GuidanceSlider.Value = o.GuidanceScale;
         GuidanceValue.Text = o.GuidanceScale.ToString("0.#", CultureInfo.InvariantCulture);
@@ -324,7 +331,7 @@ public partial class MainWindow : Window
         {
             Prompt = PromptBox.Text.Trim(),
             NegativePrompt = NegativeBox.Text.Trim(),
-            StyleKey = (StyleBox.SelectedItem as Choice)?.Key ?? StylePresets.NoneKey,
+            StyleKey = (StyleBox.SelectedItem as StyleTile)?.Key ?? StylePresets.NoneKey,
             Resolution = ResolutionBox.SelectedItem as string ?? "512x768",
             GuidanceScale = GuidanceSlider.Value,
             Seed = seed,
@@ -1209,7 +1216,7 @@ public partial class MainWindow : Window
         {
             Prompt = PromptBox.Text,
             NegativePrompt = NegativeBox.Text,
-            StyleKey = (StyleBox.SelectedItem as Choice)?.Key ?? StylePresets.NoneKey,
+            StyleKey = (StyleBox.SelectedItem as StyleTile)?.Key ?? StylePresets.NoneKey,
             Resolution = ResolutionBox.SelectedItem as string ?? "512x768",
             GuidanceScale = GuidanceSlider.Value,
             RemoveBackground = RemoveBgBox.IsChecked == true,
