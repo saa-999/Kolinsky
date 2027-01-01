@@ -14,3 +14,8 @@
 *.png     binary
 *.jpg     binary
 *.zip     binary
+*.gz      binary
+*.wasm    binary
+
+# Files from other projects, kept exactly as they were published
+src/Kolinsky/Web/translate/bergamot-translator-worker.js -text linguist-vendored

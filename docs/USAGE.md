@@ -20,8 +20,26 @@ Type what you want in the big box at the top left and press **Generate**, or
 press Ctrl + Enter. The image appears in the middle after a few seconds and is
 added to the history on the right.
 
-Descriptions in English work best. Be specific: "a red fox sleeping in snow,
-morning light" gives a better result than "fox".
+Write in English or Arabic. Be specific: "a red fox sleeping in snow, morning
+light" gives a better result than "fox".
+
+### Descriptions in Arabic
+
+The image page understands English best, so Kolinsky translates an Arabic
+description to English before it sends it. The same goes for an Arabic list of
+things to avoid, and for requests from AI apps.
+
+- The English text that was sent shows under the box. If a word came out wrong,
+  press **Edit the English text**, fix it and generate again.
+- The history keeps your own words. Searching it finds both languages.
+- The translation is made on your computer and works without internet. Your
+  text goes to no translation service. The translator is the open one from
+  Mozilla that Firefox uses, and it comes with the app.
+- Standard Arabic and common Saudi words work well. Slang and names of local
+  things can come out wrong.
+
+To send your text as you wrote it, click the gear button and turn off
+"Translate Arabic descriptions to English".
 
 To make several images at once, pick 2, 3 or 4 in the small box next to
 **Generate**. They are made one after another, with the usual pause between
@@ -282,6 +300,10 @@ The button with the globe switches between Arabic and English. The layout
 flips to right to left in Arabic.
 
 ## Problems
+
+"Couldn't translate the description": try again, or write it in English. If it
+keeps happening, download the full release zip again, because the files in
+`Web\translate` may be missing.
 
 "Could not start the browser": install the Microsoft Edge WebView2 Runtime and
 start the app again.

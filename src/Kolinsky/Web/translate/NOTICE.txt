@@ -1,0 +1,29 @@
+Arabic to English translation in Kolinsky
+=========================================
+
+The files in this folder that are listed below come from other projects. They
+are unchanged and are covered by the Mozilla Public License 2.0, not by
+Kolinsky's MIT license. The license text is in MPL-2.0.txt.
+
+bergamot-translator-worker.js
+bergamot-translator-worker.wasm
+    The Bergamot translator, version 0.4.9 of @browsermt/bergamot-translator.
+    Source code: https://github.com/browsermt/bergamot-translator
+    Package:     https://www.npmjs.com/package/@browsermt/bergamot-translator
+    It contains Marian, intgemm, SentencePiece, ssplit-cpp and PCRE2, whose
+    licenses are in the source code above.
+
+model.aren.intgemm.alphas.bin.gz
+vocab.aren.spm.gz
+    The Arabic to English model of Firefox Translations, by Mozilla
+    (base-memory, retrain_base-memory_X9fDxFreTOCslPKzb1CXTg).
+    Source code: https://github.com/mozilla/translations
+    Model list:  https://mozilla.github.io/translations/model-registry/
+
+SHA-256
+    748b2418418a2ffc6e70721aeb10098d8e6fb589ea156b91f4ae8bc3490d8f7a  bergamot-translator-worker.js
+    95a2b58dd6773bf1b3f345d71f9149928b9f75f4ec9c9064c0b3e42c298671b2  bergamot-translator-worker.wasm
+    31e032a402a8463a1e19c8e355529f73c0732926b22b1eadc8bade39ecc23a80  model.aren.intgemm.alphas.bin.gz
+    c379c52857c2f0886ae52a255ac770e5992524782ee20bb0966deca079e9595f  vocab.aren.spm.gz
+
+Kolinsky isn't affiliated with Mozilla or the Bergamot project.

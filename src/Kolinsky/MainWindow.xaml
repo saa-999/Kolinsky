@@ -76,6 +76,17 @@
                             <Border Height="1" Background="{StaticResource Edge}" Margin="0,16" />
 
                             <TextBlock Style="{StaticResource SectionTitle}"
+                                       Text="{Binding [Tr_Title], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"
+                                       Text="{Binding [Tr_About], Source={x:Static loc:Loc.Instance}}" />
+                            <CheckBox x:Name="TranslateBox" Checked="OnTranslateChanged" Unchecked="OnTranslateChanged">
+                                <TextBlock TextWrapping="Wrap"
+                                           Text="{Binding [Tr_Enable], Source={x:Static loc:Loc.Instance}}" />
+                            </CheckBox>
+
+                            <Border Height="1" Background="{StaticResource Edge}" Margin="0,16" />
+
+                            <TextBlock Style="{StaticResource SectionTitle}"
                                        Text="{Binding [Mcp_Title], Source={x:Static loc:Loc.Instance}}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"
                                        Text="{Binding [Mcp_About], Source={x:Static loc:Loc.Instance}}" />
@@ -140,13 +151,23 @@
                         <TextBox x:Name="PromptBox" Style="{StaticResource Composer}" Height="148"
                                  TextWrapping="Wrap" AcceptsReturn="True"
                                  VerticalScrollBarVisibility="Auto" FlowDirection="LeftToRight"
-                                 PreviewKeyDown="OnPromptKeyDown" />
+                                 PreviewKeyDown="OnPromptKeyDown" TextChanged="OnDescriptionChanged" />
                         <DockPanel Margin="2,8,2,0">
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Margin="8,0,0,0"
                                        Text="{Binding [ShortcutHint], Source={x:Static loc:Loc.Instance}}" />
                             <TextBlock Style="{StaticResource Caption}"
                                        Text="{Binding [PromptHint], Source={x:Static loc:Loc.Instance}}" />
                         </DockPanel>
+                        <StackPanel x:Name="TranslationPanel" Visibility="Collapsed" Margin="2,10,2,0">
+                            <TextBlock Style="{StaticResource Caption}"
+                                       Text="{Binding [Tr_Sent], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock x:Name="TranslationText" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       FlowDirection="LeftToRight" />
+                            <Button x:Name="EditTranslationButton" Style="{StaticResource Command}" Tag="&#xE70F;" Padding="10,0"
+                                    HorizontalAlignment="Left" Margin="-8,2,0,0" Click="OnEditTranslation"
+                                    ToolTip="{Binding [Tr_EditHint], Source={x:Static loc:Loc.Instance}}"
+                                    Content="{Binding [Tr_Edit], Source={x:Static loc:Loc.Instance}}" />
+                        </StackPanel>
                         <Button x:Name="ImproveButton" Style="{StaticResource Command}" Tag="&#xE70F;" Padding="10,0"
                                 HorizontalAlignment="Left" Margin="-6,6,0,0" Click="OnImproveDescription"
                                 ToolTip="{Binding [ImproveHint], Source={x:Static loc:Loc.Instance}}"
@@ -207,7 +228,8 @@
                         <TextBlock Style="{StaticResource Label}"
                                    Text="{Binding [Negative], Source={x:Static loc:Loc.Instance}}" />
                         <TextBox x:Name="NegativeBox" Height="64" TextWrapping="Wrap" AcceptsReturn="False"
-                                 VerticalContentAlignment="Top" FlowDirection="LeftToRight" />
+                                 VerticalContentAlignment="Top" FlowDirection="LeftToRight"
+                                 TextChanged="OnDescriptionChanged" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

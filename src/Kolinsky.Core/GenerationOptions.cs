@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Kolinsky.Core;
 
@@ -35,6 +36,13 @@ public sealed class GenerationOptions
     /// <summary>Optional style preset key (see <see cref="StylePresets"/>).</summary>
     public string StyleKey { get; set; } = StylePresets.NoneKey;
 
+    /// <summary>
+    /// English translations of the two texts, filled in just before the image is made. The image page
+    /// gets these; the history and the form keep what the user wrote. Null when nothing was translated.
+    /// </summary>
+    [JsonIgnore] public string? EnglishPrompt { get; set; }
+    [JsonIgnore] public string? EnglishNegativePrompt { get; set; }
+
     public GenerationOptions Clone() => (GenerationOptions)MemberwiseClone();
 
     /// <summary>
@@ -67,8 +75,8 @@ public sealed class GenerationOptions
         return errors;
     }
 
-    /// <summary>The prompt that is actually sent, with the style text added.</summary>
-    public string EffectivePrompt => StylePresets.Apply(Prompt.Trim(), StyleKey);
+    /// <summary>The prompt that is actually sent: in English when it was translated, with the style text added.</summary>
+    public string EffectivePrompt => StylePresets.Apply((EnglishPrompt ?? Prompt).Trim(), StyleKey);
 
     /// <summary>
     /// Query parameters in the order the page documents them. Always asks for JSON
@@ -87,7 +95,7 @@ public sealed class GenerationOptions
             new("resolution", Resolution),
             new("guidanceScale", GuidanceScale.ToString("0.##", CultureInfo.InvariantCulture)),
         };
-        var negative = (NegativePrompt ?? "").Trim();
+        var negative = (EnglishNegativePrompt ?? NegativePrompt ?? "").Trim();
         if (negative.Length > 0)
             list.Add(new("negativePrompt", negative));
         if (Seed is long seed)

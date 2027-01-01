@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Kolinsky translator</title>
+</head>
+<body>
+<script>
+(function () {
+  "use strict";
+  // Translates Arabic to English on this computer. The app sends { texts: [...] } and gets back
+  // { texts: [...] } in the same order, or { error: "..." }. See NOTICE.txt for the files it loads.
+
+  // The translator looks for these fast math functions in Firefox. Other browsers use its built-in ones.
+  var MATH = {
+    int8_prepare_a: "int8PrepareAFallback",
+    int8_prepare_b: "int8PrepareBFallback",
+    int8_prepare_b_from_transposed: "int8PrepareBFromTransposedFallback",
+    int8_prepare_b_from_quantized_transposed: "int8PrepareBFromQuantizedTransposedFallback",
+    int8_prepare_bias: "int8PrepareBiasFallback",
+    int8_multiply_and_add_bias: "int8MultiplyAndAddBiasFallback",
+    int8_select_columns_of_b: "int8SelectColumnsOfBFallback",
+  };
+
+  var CONFIG = [
+    "beam-size: 1",
+    "normalize: 1.0",
+    "word-penalty: 0",
+    "max-length-break: 128",
+    "mini-batch-words: 1024",
+    "workspace: 128",
+    "max-length-factor: 2.0",
+    "skip-cost: true",
+    "cpu-threads: 0",
+    "quiet: true",
+    "quiet-translation: true",
+    "gemm-precision: int8shiftAlphaAll",
+    "alignment: soft",
+    "",
+  ].join("\n");
+
+  async function read(name) {
+    var response = await fetch(name);
+    if (!response.ok) throw new Error(name + " is missing");
+    return response;
+  }
+
+  async function unzip(name) {
+    var response = await read(name);
+    return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  }
+
+  async function startEngine() {
+    var wasm = await (await read("bergamot-translator-worker.wasm")).arrayBuffer();
+    await new Promise(function (resolve, reject) {
+      window.Module = {
+        instantiateWasm: function (imports, accept) {
+          var math = {};
+          Object.keys(MATH).forEach(function (name) {
+            math[name] = function () { return window.Module.asm[MATH[name]].apply(null, arguments); };
+          });
+          WebAssembly.instantiate(wasm, Object.assign({}, imports, { wasm_gemm: math }))
+            .then(function (result) { accept(result.instance); })
+            .catch(reject);
+          return {};
+        },
+        onRuntimeInitialized: resolve,
+        onAbort: function (reason) { reject(new Error("the translator stopped: " + reason)); },
+      };
+      var script = document.createElement("script");
+      script.src = "bergamot-translator-worker.js";
+      script.onerror = function () { reject(new Error("bergamot-translator-worker.js is missing")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function toMemory(buffer, alignment) {
+    var memory = new window.Module.AlignedMemory(buffer.byteLength, alignment);
+    memory.getByteArrayView().set(new Int8Array(buffer));
+    return memory;
+  }
+
+  async function load() {
+    var parts = await Promise.all([
+      unzip("model.aren.intgemm.alphas.bin.gz"),
+      unzip("vocab.aren.spm.gz"),
+      startEngine(),
+    ]);
+    var vocabs = new window.Module.AlignedMemoryList();
+    vocabs.push_back(toMemory(parts[1], 64));
+    // Mozilla also offers a word shortlist that makes long pages faster. It is left out on purpose:
+    // with it, words outside the list come out misspelled ("dinassor", "behidd").
+    var model = new window.Module.TranslationModel(CONFIG, toMemory(parts[0], 256), null, vocabs, null);
+    return { model: model, service: new window.Module.BlockingService({ cacheSize: 0 }) };
+  }
+
+  async function translate(texts) {
+    var engine = await load();
+    var input = new window.Module.VectorString();
+    var options = new window.Module.VectorResponseOptions();
+    texts.forEach(function (text) {
+      input.push_back(text);
+      options.push_back({ alignment: false, html: false, qualityScores: false });
+    });
+    var responses = engine.service.translate(engine.model, input, options);
+    return texts.map(function (_, i) { return responses.get(i).getTranslatedText(); });
+  }
+
+  window.kolinskyTranslate = translate;
+  if (!window.chrome || !window.chrome.webview) return;
+
+  function answer(result) { window.chrome.webview.postMessage(JSON.stringify(result)); }
+
+  window.chrome.webview.addEventListener("message", function (e) {
+    translate(e.data.texts).then(
+      function (texts) { answer({ texts: texts }); },
+      function (error) { answer({ error: String(error && error.message || error) }); });
+  });
+})();
+</script>
+</body>
+</html>
