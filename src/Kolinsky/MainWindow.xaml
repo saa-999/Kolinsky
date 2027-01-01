@@ -171,23 +171,14 @@
                         <TextBlock Style="{StaticResource SectionTitle}"
                                    Text="{Binding [Options], Source={x:Static loc:Loc.Instance}}" />
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Style="{StaticResource Label}"
-                                           Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
-                                <ComboBox x:Name="StyleBox" DisplayMemberPath="Name" MaxDropDownHeight="360" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource Label}"
-                                           Text="{Binding [Resolution], Source={x:Static loc:Loc.Instance}}" />
-                                <ComboBox x:Name="ResolutionBox" />
-                            </StackPanel>
-                        </Grid>
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+                        <ListBox x:Name="StyleBox" Style="{StaticResource StylePicker}" SelectionChanged="OnStyleChanged"
+                                 AutomationProperties.Name="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Resolution], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBox x:Name="ResolutionBox" />
 
                         <DockPanel Margin="0,14,0,0">
                             <TextBlock x:Name="GuidanceValue" DockPanel.Dock="Right" MinWidth="28" TextAlignment="Right"
