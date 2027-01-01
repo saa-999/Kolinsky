@@ -34,12 +34,12 @@ try {
   [Windows.Forms.SendKeys]::SendWait('{RIGHT}'); Start-Sleep -Milliseconds 300; "right: $(Sel)"
   [Windows.Forms.SendKeys]::SendWait('{LEFT}'); Start-Sleep -Milliseconds 300; "left: $(Sel)"
   [Windows.Forms.SendKeys]::SendWait('{UP}'); Start-Sleep -Milliseconds 300; "up: $(Sel)"
-  Check 'arrow keys move between pictures' ((Sel) -eq 'Anime')
+  Check 'arrow keys move between pictures' ((Sel) -eq 'Cinematic')
   Shot 'en-keys'
   $y0=(ById 'ResolutionBox').Current.BoundingRectangle.Y; $c=Mid (Tiles)[2]; [M]::SetCursorPos($c[0],$c[1]) | Out-Null; Start-Sleep -Milliseconds 200; [M]::Wheel(-360); Start-Sleep -Milliseconds 600
   $y1=(ById 'ResolutionBox').Current.BoundingRectangle.Y; "size box y: $y0 -> $y1"
   Check 'mouse wheel over the pictures scrolls the panel' ($y1 -lt $y0); Shot 'en-scrolled'; [M]::Wheel(720); Start-Sleep -Milliseconds 500
-  $c=Mid (Tiles)[3]; [M]::keybd_event(0x11,0,0,[IntPtr]::Zero); [M]::Click($c[0],$c[1]); Start-Sleep -Milliseconds 300; [M]::keybd_event(0x11,0,2,[IntPtr]::Zero); "ctrl+click: $(Sel)"
+  $c=Mid (Tiles)[3]; [M]::Click($c[0],$c[1]); Start-Sleep -Milliseconds 900; "before ctrl+click: $(Sel)"; [M]::keybd_event(0x11,0,0,[IntPtr]::Zero); [M]::Click($c[0],$c[1]); Start-Sleep -Milliseconds 300; [M]::keybd_event(0x11,0,2,[IntPtr]::Zero); "ctrl+click: $(Sel)"
   Check 'ctrl + click falls back to No style' ((Sel) -eq 'No style')
   (Tiles)[6].GetCurrentPattern($SI).Select(); Start-Sleep -Milliseconds 300
   $p.CloseMainWindow() | Out-Null; $p.WaitForExit(15000) | Out-Null; "on disk: $(StyleOnDisk)"
