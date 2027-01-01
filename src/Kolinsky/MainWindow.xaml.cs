@@ -376,7 +376,7 @@ public partial class MainWindow : Window
             await RunGenerationAsync(options, CancellationToken.None);
             return;
         }
-        await RunBatchAsync(options, count);
+        await RunBatchAsync(Enumerable.Range(0, count).Select(options.ForBatchIndex).ToList());
     }
 
     private string WaitText(TimeSpan wait) => wait > TimeSpan.FromMinutes(1)
@@ -387,23 +387,28 @@ public partial class MainWindow : Window
     /// Makes several images one after another, waiting out the pause between images. Stops at the first
     /// image that doesn't finish, when the user cancels, or when the hourly limit is reached.
     /// </summary>
-    private async Task RunBatchAsync(GenerationOptions options, int count)
+    /// <param name="onImage">Called after each image with its place in the list.</param>
+    /// <returns>True when every image was made.</returns>
+    private async Task<bool> RunBatchAsync(IReadOnlyList<GenerationOptions> images, Action<int, HistoryItem>? onImage = null)
     {
         _batchCts = new CancellationTokenSource();
         var ct = _batchCts.Token;
         var made = 0;
+        SetBusy(false); // locks the controls for the whole batch, a first wait included
         try
         {
-            for (var i = 0; i < count; i++)
+            for (var i = 0; i < images.Count; i++)
             {
-                if (i > 0 && !await WaitForNextImageAsync(i + 1, count, made, ct)) return;
+                if (!await WaitForNextImageAsync(i + 1, images.Count, made, ct)) return false;
 
-                _batch = (i + 1, count);
-                var (outcome, _, _) = await RunGenerationAsync(options.ForBatchIndex(i), ct);
-                if (outcome != Outcome.Done) return;
+                _batch = (i + 1, images.Count);
+                var (outcome, item, _) = await RunGenerationAsync(images[i], ct);
+                if (outcome != Outcome.Done || item == null) return false;
                 made++;
+                onImage?.Invoke(i, item);
             }
             SetStatus(L.Format("Batch_Done", made));
+            return true;
         }
         finally
         {
@@ -684,8 +689,8 @@ public partial class MainWindow : Window
         {
             _autoOpenedBrowser = true;
             SetBrowserOpen(true);
-            // An AI app is waiting and the page may need a human: show the window.
-            if (_mcpClient != null) BringToFront();
+            // An AI app or the comic window is waiting and the page may need a human: show this window.
+            if (_mcpClient != null || _comicRunning) BringToFront();
         }
         SetStatus(_autoOpenedBrowser && seconds < AutoShowBrowserAfterSeconds + 10
             ? L["Status_CheckBrowser"]
@@ -1176,7 +1181,11 @@ public partial class MainWindow : Window
         catch (UnauthorizedAccessException) { }
     }
 
-    private void SetStatus(string text) => StatusText.Text = text;
+    private void SetStatus(string text)
+    {
+        StatusText.Text = text;
+        _comic?.ShowProgress(text);
+    }
 
     private void SaveSettings()
     {
@@ -1185,7 +1194,7 @@ public partial class MainWindow : Window
         catch (UnauthorizedAccessException) { }
     }
 
-    private static string SafeFileName(string? prompt)
+    internal static string SafeFileName(string? prompt)
     {
         var name = new string((prompt ?? "").Take(50).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();
         return name.Length == 0 ? "image" : name;
@@ -1193,6 +1202,11 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (!CloseComic())
+        {
+            e.Cancel = true;
+            return;
+        }
         _batchCts?.Cancel();
         _cts?.Cancel();
         var current = ReadOptionsQuietly();

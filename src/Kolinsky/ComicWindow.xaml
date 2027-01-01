@@ -1,0 +1,205 @@
+<Window x:Class="Kolinsky.ComicWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:Kolinsky.Localization"
+        Title="{Binding [Comic_Title], Source={x:Static loc:Loc.Instance}}"
+        FlowDirection="{Binding FlowDirection, Source={x:Static loc:Loc.Instance}}"
+        Width="1320" Height="840" MinWidth="1120" MinHeight="620"
+        Background="{StaticResource Bg}"
+        UseLayoutRounding="True"
+        NumberSubstitution.Substitution="European"
+        TextOptions.TextFormattingMode="Display"
+        WindowStartupLocation="CenterScreen"
+        Closing="OnClosing" KeyDown="OnWindowKeyDown">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="330" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="0.72*" MinWidth="330" MaxWidth="460" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Story -->
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,18,14,20">
+                    <StackPanel x:Name="StoryPanel" Margin="0,0,6,0">
+                        <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,10"
+                                   Text="{Binding [Comic_Story], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBox x:Name="StoryBox" Style="{StaticResource Composer}" Height="220"
+                                 TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                 TextChanged="OnTextDirectionChanged"
+                                 AutomationProperties.Name="{Binding [Comic_Story], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="2,8,2,0"
+                                   Text="{Binding [Comic_StoryHint], Source={x:Static loc:Loc.Instance}}" />
+
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Comic_Name], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBox x:Name="TitleBox" MaxLength="60" TextChanged="OnTitleChanged"
+                                 AutomationProperties.Name="{Binding [Comic_Name], Source={x:Static loc:Loc.Instance}}" />
+
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Comic_Characters], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBox x:Name="CharactersBox" Height="76" MaxLength="400" TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                 TextChanged="OnTextDirectionChanged"
+                                 AutomationProperties.Name="{Binding [Comic_Characters], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="2,6,2,0"
+                                   Text="{Binding [Comic_CharactersHint], Source={x:Static loc:Loc.Instance}}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Label}"
+                                           Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBox x:Name="StyleBox" DisplayMemberPath="Value" SelectedValuePath="Key" MaxDropDownHeight="360"
+                                          AutomationProperties.Name="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource Label}"
+                                           Text="{Binding [Comic_Count], Source={x:Static loc:Loc.Instance}}" />
+                                <ComboBox x:Name="CountBox"
+                                          AutomationProperties.Name="{Binding [Comic_Count], Source={x:Static loc:Loc.Instance}}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Button x:Name="SplitButton" Style="{StaticResource Primary}" Margin="0,18,0,0" Click="OnSplit"
+                                Content="{Binding [Comic_Split], Source={x:Static loc:Loc.Instance}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Scenes -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="16,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="20,11,12,10">
+                        <DockPanel>
+                            <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource Command}" Tag="&#xE710;" Click="OnAddScene"
+                                    Content="{Binding [Comic_AddScene], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock Style="{StaticResource SectionTitle}" VerticalAlignment="Center"
+                                       Text="{Binding [Comic_Scenes], Source={x:Static loc:Loc.Instance}}" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                   Text="{Binding [Comic_ScenesHint], Source={x:Static loc:Loc.Instance}}" />
+                    </StackPanel>
+
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="16,12">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="MakeButton" Style="{StaticResource Primary}" Click="OnMake" />
+                                <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource Subtle}" MinHeight="44" MinWidth="84" Margin="8,0,0,0"
+                                        Padding="16,0" IsEnabled="False" Click="OnCancel"
+                                        Content="{Binding [Cancel], Source={x:Static loc:Loc.Instance}}" />
+                            </Grid>
+                            <ProgressBar x:Name="Busy" IsIndeterminate="True" Visibility="Collapsed" Margin="12,10,12,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid>
+                        <TextBlock x:Name="ScenesEmpty" Style="{StaticResource Caption}" Margin="40" TextAlignment="Center"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="14"
+                                   Text="{Binding [Comic_ScenesEmpty], Source={x:Static loc:Loc.Instance}}" />
+                        <ScrollViewer x:Name="ScenesScroll" VerticalScrollBarVisibility="Auto" Padding="16,0,10,0">
+                            <ItemsControl x:Name="SceneList" IsTabStop="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Canvas}" BorderBrush="{StaticResource Edge}" BorderThickness="1"
+                                                CornerRadius="10" Padding="12" Margin="0,0,6,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="128" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <Border Height="116" CornerRadius="8" Background="{StaticResource Field}">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Number}" FontSize="34" FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource Faint}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            <Border CornerRadius="8">
+                                                                <Border.Background>
+                                                                    <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                                                </Border.Background>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                                        <Button Style="{StaticResource Subtle}" Click="OnNewPicture" IsEnabled="{Binding HasPicture}"
+                                                                ToolTip="{Binding [Comic_NewPicture], Source={x:Static loc:Loc.Instance}}"
+                                                                AutomationProperties.Name="{Binding [Comic_NewPicture], Source={x:Static loc:Loc.Instance}}">
+                                                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                                                        </Button>
+                                                        <Button Style="{StaticResource Subtle}" Margin="4,0,0,0" Click="OnRemoveScene"
+                                                                ToolTip="{Binding [Comic_RemoveScene], Source={x:Static loc:Loc.Instance}}"
+                                                                AutomationProperties.Name="{Binding [Comic_RemoveScene], Source={x:Static loc:Loc.Instance}}">
+                                                            <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                                    <TextBlock Style="{StaticResource Label}" Margin="0,0,0,4"
+                                                               Text="{Binding [Comic_Caption], Source={x:Static loc:Loc.Instance}}" />
+                                                    <TextBox Text="{Binding Caption, UpdateSourceTrigger=PropertyChanged}"
+                                                             FlowDirection="{Binding CaptionDirection}"
+                                                             TextWrapping="Wrap" MinHeight="48" MaxHeight="110" VerticalContentAlignment="Top"
+                                                             VerticalScrollBarVisibility="Auto"
+                                                             AutomationProperties.Name="{Binding [Comic_Caption], Source={x:Static loc:Loc.Instance}}" />
+                                                    <TextBlock Style="{StaticResource Label}" Margin="0,8,0,4"
+                                                               Text="{Binding [Comic_Description], Source={x:Static loc:Loc.Instance}}" />
+                                                    <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                                                             FlowDirection="{Binding DescriptionDirection}"
+                                                             TextWrapping="Wrap" MinHeight="48" MaxHeight="110" VerticalContentAlignment="Top"
+                                                             VerticalScrollBarVisibility="Auto"
+                                                             AutomationProperties.Name="{Binding [Comic_Description], Source={x:Static loc:Loc.Instance}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Comic -->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" Margin="20,18,20,12"
+                               Text="{Binding [Comic_Page], Source={x:Static loc:Loc.Instance}}" />
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="8">
+                        <WrapPanel HorizontalAlignment="Center">
+                            <Button x:Name="SaveButton" Style="{StaticResource Command}" Tag="&#xE74E;" IsEnabled="False"
+                                    ToolTip="Ctrl + S" Click="OnSave" Content="{Binding [Comic_Save], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="CopyButton" Style="{StaticResource Command}" Tag="&#xE8C8;" IsEnabled="False"
+                                    Click="OnCopy" Content="{Binding [Comic_Copy], Source={x:Static loc:Loc.Instance}}" />
+                        </WrapPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{StaticResource Canvas}" Padding="14">
+                        <!-- Left to right, or an Arabic window would mirror the page -->
+                        <Image x:Name="Page" FlowDirection="LeftToRight" Stretch="Uniform" VerticalAlignment="Top"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="1" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="20,9">
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12" MinHeight="17"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
+    </Grid>
+</Window>

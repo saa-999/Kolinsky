@@ -24,8 +24,12 @@ public static class StylePresets
         new Preset("logo", "Flat icon", "أيقونة مسطحة", "flat vector icon, simple shapes, minimal, centered"),
     };
 
+    /// <summary>The comic window's own style. It isn't in <see cref="All"/>, so the main window doesn't list it.</summary>
+    public static readonly Preset Comic = new("comic", "Comic drawing", "رسم كوميك",
+        "comic book illustration, bold ink outlines, flat colors, one single scene");
+
     public static Preset Find(string? key) =>
-        All.FirstOrDefault(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase)) ?? All[0];
+        All.Append(Comic).FirstOrDefault(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase)) ?? All[0];
 
     public static string Apply(string prompt, string? key)
     {

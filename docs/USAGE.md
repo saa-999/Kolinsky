@@ -87,6 +87,40 @@ Under the preview you can save the image somewhere else, copy it to paste into
 another app, or copy its link. You can also drag the image from the preview
 straight into a folder, a chat or an editor.
 
+## Make a comic from a story
+
+Click **Comic** at the top to open the comic window.
+
+1. Write a short story, in Arabic or English, and press **Split into scenes**.
+   Choose the number of scenes yourself (2 to 8) or leave it on Automatic. A
+   full stop or a new line helps the app see where a scene ends.
+2. Check the scenes before any picture is made. Each one has two boxes: the
+   text that appears in the comic, and what to draw. Both start with the words
+   of your story. The image page follows English best, so for an Arabic story
+   write what to draw in English and leave the comic's text in Arabic. You can
+   also add and remove scenes.
+3. Press **Make the pictures**. They are made one after another with the usual
+   pause, and they count toward the hourly limit like any other image.
+4. Press **Save the comic…** for a PNG or JPEG file, or **Copy to share** and
+   paste it into a chat.
+
+If making the pictures stops half way, because you cancelled it or reached the
+limit, press the button again and only the missing ones are made. The round
+arrow under a scene makes a new picture for that scene alone.
+
+An Arabic comic is read from right to left. With an odd number of scenes the
+first picture takes the full width.
+
+**Keeping a character the same.** The image page makes every picture from
+scratch and doesn't remember the one before. Describe your characters in
+"What do the characters look like?" and the app adds those words to every
+scene, along with the same style and seed. Hair, clothes and colors then stay
+close, but a face can still change from one scene to the next.
+
+The splitting happens on your computer. Every picture is also saved to your
+history. Closing the comic window only hides it; the story is gone once you
+close Kolinsky, so save the comic first.
+
 ## AI chat
 
 Click **AI chat** at the top to swap the image view for a chat page, and

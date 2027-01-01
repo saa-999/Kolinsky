@@ -40,6 +40,9 @@
                           SelectionChanged="OnModeChanged" />
                 <Button x:Name="BrowserButton" Style="{StaticResource Subtle}" Margin="0,0,4,0" Click="OnToggleBrowser"
                         Content="{Binding [ShowBrowser], Source={x:Static loc:Loc.Instance}}" />
+                <Button x:Name="ComicButton" Style="{StaticResource Command}" Tag="&#xE82D;" Click="OnOpenComic"
+                        ToolTip="{Binding [Comic_About], Source={x:Static loc:Loc.Instance}}"
+                        Content="{Binding [Comic_Open], Source={x:Static loc:Loc.Instance}}" />
                 <Button x:Name="ChatButton" Style="{StaticResource Command}" Tag="&#xE8BD;" Click="OnToggleChat"
                         Content="{Binding [ShowChat], Source={x:Static loc:Loc.Instance}}" />
                 <Button Style="{StaticResource Command}" Tag="&#xE774;" Click="OnToggleLanguage"
