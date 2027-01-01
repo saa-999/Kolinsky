@@ -54,8 +54,11 @@ community.
 
 |  |  |
 | --- | --- |
-| ✍️ **Just describe it** | Write what the picture should show. English descriptions work best. |
-| 🎨 **10 styles** | Photo, cinematic, anime, digital art, oil painting, watercolor, pixel art, 3D render, pencil sketch and flat icon. |
+| ✍️ **Just describe it** | Write what the picture should show, in English or Arabic. |
+| 🎨 **10 styles** | Pick one from buttons that show a small picture of each style: photo, cinematic, anime, digital art, oil painting, watercolor, pixel art, 3D render, pencil sketch and flat icon. |
+| 🖼️ **Up to 4 images in one click** | Choose 2, 3 or 4 next to **Generate**. They are made one after another. |
+| 📖 **Comic from a story** | Write a short story in Arabic or English. Kolinsky splits it into 2 to 8 scenes you can edit, makes a picture for each one and puts them together as one comic to save or copy. [See how](docs/USAGE.md#make-a-comic-from-a-story). |
+| 🔤 **Arabic descriptions** | Arabic text is translated to English on your computer, with no internet needed for the translation. You can edit the English and generate again. [Read more](docs/USAGE.md#descriptions-in-arabic). |
 | 📐 **Sizes** | From 512×512 up to 768×768, square, portrait or landscape. |
 | 🎚️ **Control** | Choose how closely the image follows your text, and list things to avoid. |
 | 🎲 **Seeds** | Reuse a seed to get a similar image again. |
@@ -221,6 +224,16 @@ plan and no credit card.
 </details>
 
 <details>
+<summary><b>Can I write in Arabic?</b></summary>
+<br>
+Yes. The image page understands English best, so Kolinsky translates your text
+to English first. The translator is Mozilla's open one, it comes with the app
+and it runs on your computer, so your text goes to no translation service.
+Slang and local names can come out wrong. The English text shows under the
+box, and you can edit it. The translator makes the download about 28 MB.
+</details>
+
+<details>
 <summary><b>Why does it wait between images?</b></summary>
 <br>
 So it doesn't overload the free service. The app waits 8 seconds between
@@ -290,7 +303,9 @@ a public issue; see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Arabic translator that comes with the app is from
+Mozilla and the Bergamot project, under the MPL 2.0. See its
+[notice](src/Kolinsky/Web/translate/NOTICE.txt).
 
 <div align="center">
 <br>
