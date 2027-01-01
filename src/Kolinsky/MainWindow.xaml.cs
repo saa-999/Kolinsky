@@ -49,6 +49,8 @@ public partial class MainWindow : Window
     // Where a drag of the preview image started
     private Point? _dragStart;
 
+    private bool _makingSticker;
+
     // MCP: the pipe server, the name of the AI app whose image is being made, and a signal for "browser ready"
     private McpHost? _mcp;
     private string? _mcpClient;
@@ -263,11 +265,10 @@ public partial class MainWindow : Window
 
     private void FillChoices()
     {
-        var style = (StyleBox.SelectedItem as Choice)?.Key ?? _settings.LastOptions.StyleKey;
+        var style = (StyleBox.SelectedItem as StyleTile)?.Key ?? _settings.LastOptions.StyleKey;
         StyleBox.ItemsSource = StylePresets.All
-            .Select(p => new Choice(p.Key, L.IsArabic ? p.NameAr : p.NameEn)).ToList();
-        StyleBox.SelectedItem = StyleBox.Items.Cast<Choice>().FirstOrDefault(c => c.Key == style)
-                                ?? StyleBox.Items[0];
+            .Select(p => new StyleTile(p.Key, L.IsArabic ? p.NameAr : p.NameEn)).ToList();
+        SelectStyle(style);
 
         if (ResolutionBox.ItemsSource == null)
             ResolutionBox.ItemsSource = GenerationOptions.Resolutions;
@@ -290,12 +291,20 @@ public partial class MainWindow : Window
         _loadingUi = wasLoading;
     }
 
+    private void SelectStyle(string? key) =>
+        StyleBox.SelectedItem = StyleBox.Items.Cast<StyleTile>().FirstOrDefault(t => t.Key == key) ?? StyleBox.Items[0];
+
+    /// <summary>Ctrl + click takes the selection off a tile. That means "No style", so show it as picked.</summary>
+    private void OnStyleChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (StyleBox.SelectedItem == null && StyleBox.HasItems) StyleBox.SelectedIndex = 0;
+    }
+
     private void ApplyOptions(GenerationOptions o)
     {
         PromptBox.Text = o.Prompt;
         NegativeBox.Text = o.NegativePrompt;
-        StyleBox.SelectedItem = StyleBox.Items.Cast<Choice>().FirstOrDefault(c => c.Key == o.StyleKey)
-                                ?? StyleBox.Items[0];
+        SelectStyle(o.StyleKey);
         ResolutionBox.SelectedItem = GenerationOptions.Resolutions.Contains(o.Resolution) ? o.Resolution : "512x768";
         GuidanceSlider.Value = o.GuidanceScale;
         GuidanceValue.Text = o.GuidanceScale.ToString("0.#", CultureInfo.InvariantCulture);
@@ -322,7 +331,7 @@ public partial class MainWindow : Window
         {
             Prompt = PromptBox.Text.Trim(),
             NegativePrompt = NegativeBox.Text.Trim(),
-            StyleKey = (StyleBox.SelectedItem as Choice)?.Key ?? StylePresets.NoneKey,
+            StyleKey = (StyleBox.SelectedItem as StyleTile)?.Key ?? StylePresets.NoneKey,
             Resolution = ResolutionBox.SelectedItem as string ?? "512x768",
             GuidanceScale = GuidanceSlider.Value,
             Seed = seed,
@@ -464,7 +473,7 @@ public partial class MainWindow : Window
             var row = new HistoryRow(item, _history.PathOf(item));
             if (HistorySearchBox.Text.Length > 0) HistorySearchBox.Text = ""; // a search could hide the new image
             _rows.Insert(0, row);
-            while (_rows.Count > _history.MaxItems) _rows.RemoveAt(_rows.Count - 1);
+            RemoveTrimmedRows();
             HistoryList.SelectedItem = row; // shows it in the preview
 
             if (_autoOpenedBrowser) SetBrowserOpen(false);
@@ -707,7 +716,21 @@ public partial class MainWindow : Window
         SaveButton.IsEnabled = image != null;
         CopyButton.IsEnabled = image != null;
         CopyLinkButton.IsEnabled = !string.IsNullOrEmpty(row?.Item.RemoteUrl);
+        FavoriteButton.IsEnabled = row != null;
+        StickerButton.IsEnabled = image != null && !_makingSticker;
+        ShowFavoriteState();
     }
+
+    /// <summary>Makes the star button match the image shown.</summary>
+    private void ShowFavoriteState()
+    {
+        var favorite = _current?.IsFavorite == true;
+        FavoriteButton.Tag = favorite ? "\uE735" : "\uE734"; // filled or empty star
+        FavoriteButton.SetBinding(ContentProperty, FavoriteText(favorite));
+    }
+
+    private static Binding FavoriteText(bool favorite) =>
+        new(favorite ? "[FavoriteRemove]" : "[FavoriteAdd]") { Source = Loc.Instance };
 
     private void OnHistorySelected(object sender, SelectionChangedEventArgs e) =>
         ShowRow(HistoryList.SelectedItem as HistoryRow);
@@ -732,6 +755,63 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SetStatus(L.Format("Status_SaveFailed", ex.Message));
+        }
+    }
+
+    private async void OnSaveSticker(object sender, RoutedEventArgs e)
+    {
+        if (_current is not { } row || _makingSticker) return;
+        _makingSticker = true;
+        StickerButton.IsEnabled = false;
+        try
+        {
+            // The first start of the browser may still be going on.
+            if (!await _browserReady.Task || Browser.CoreWebView2 == null)
+            {
+                SetStatus(L["Status_InitFailed"]);
+                return;
+            }
+            SetStatus(L["Status_StickerMaking"]);
+            var sticker = await StickerMaker.MakeAsync(
+                Browser.CoreWebView2.Environment,
+                new System.Windows.Interop.WindowInteropHelper(this).Handle,
+                Path.Combine(AppContext.BaseDirectory, "Web"),
+                await File.ReadAllBytesAsync(row.FullPath));
+
+            var dialog = new SaveFileDialog
+            {
+                FileName = SafeFileName(row.Item.Prompt) + "-sticker" + WhatsAppSticker.Extension,
+                Filter = $"WhatsApp sticker (*{WhatsAppSticker.Extension})|*{WhatsAppSticker.Extension}",
+            };
+            if (dialog.ShowDialog(this) != true)
+            {
+                SetStatus(L["Status_Ready"]);
+                return;
+            }
+            await File.WriteAllBytesAsync(dialog.FileName, sticker);
+            SetStatus(L["Status_StickerSaved"]);
+        }
+        catch (StickerException ex)
+        {
+            SetStatus(ex.Reason switch
+            {
+                "opaque" => L["Status_StickerOpaque"],
+                "too_big" => L["Status_StickerTooBig"],
+                _ => L["Status_StickerFailed"],
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(L.Format("Status_SaveFailed", ex.Message));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            SetStatus(L["Status_StickerFailed"]);
+        }
+        finally
+        {
+            _makingSticker = false;
+            StickerButton.IsEnabled = Preview.Source != null;
         }
     }
 
@@ -762,6 +842,9 @@ public partial class MainWindow : Window
             SetStatus(L["Status_ClipboardBusy"]);
         }
     }
+
+    private void OnOpenGitHub(object sender, RoutedEventArgs e) =>
+        StartShell(new ProcessStartInfo("https://github.com/saa-999/Kolinsky") { UseShellExecute = true });
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
@@ -878,9 +961,40 @@ public partial class MainWindow : Window
             new Binding(HistorySearchBox.Text.Trim().Length > 0 ? "[HistoryNoMatch]" : "[HistoryEmpty]") { Source = Loc.Instance });
     }
 
+    private void OnHistoryMenuOpened(object sender, RoutedEventArgs e) =>
+        FavoriteMenuItem.SetBinding(HeaderedItemsControl.HeaderProperty,
+            FavoriteText((HistoryList.SelectedItem as HistoryRow)?.IsFavorite == true));
+
+    private void OnToggleFavorite(object sender, RoutedEventArgs e)
+    {
+        if (_current is not { } row) return;
+        try
+        {
+            _history.SetFavorite(row.Item, !row.IsFavorite);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetStatus(L.Format("Status_FavoriteFailed", ex.Message));
+            return;
+        }
+        row.RefreshFavorite();
+        ShowFavoriteState();
+        SetStatus(L[row.IsFavorite ? "Status_FavoriteAdded" : "Status_FavoriteRemoved"]);
+    }
+
+    /// <summary>Drops the rows whose images the history just deleted to stay within its limit.</summary>
+    private void RemoveTrimmedRows()
+    {
+        var kept = _history.Items.Select(i => i.Id).ToHashSet();
+        for (var i = _rows.Count - 1; i >= 0; i--)
+            if (!kept.Contains(_rows[i].Item.Id)) _rows.RemoveAt(i);
+    }
+
     private void OnDeleteItem(object sender, RoutedEventArgs e)
     {
         if (HistoryList.SelectedItem is not HistoryRow row) return;
+        if (row.IsFavorite && MessageBox.Show(this, L["DeleteFavoriteConfirm"], "Kolinsky", MessageBoxButton.YesNo,
+                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         ShowRow(null);
         _rows.Remove(row);
         _history.Remove(row.Item);
@@ -889,10 +1003,19 @@ public partial class MainWindow : Window
     private void OnClearHistory(object sender, RoutedEventArgs e)
     {
         if (_rows.Count == 0) return;
-        if (MessageBox.Show(this, L["ClearConfirm"], "Kolinsky", MessageBoxButton.YesNo, MessageBoxImage.Question)
+        var favorites = _rows.Count(r => r.IsFavorite);
+        if (favorites == _rows.Count)
+        {
+            SetStatus(L["Status_OnlyFavorites"]);
+            return;
+        }
+        var question = favorites == 0 ? L["ClearConfirm"] : L.Format("ClearConfirmKeep", _rows.Count - favorites, favorites);
+        if (MessageBox.Show(this, question, "Kolinsky", MessageBoxButton.YesNo, MessageBoxImage.Question)
             != MessageBoxResult.Yes) return;
         ShowRow(null);
-        _rows.Clear();
+        HistoryList.SelectedItem = null;
+        for (var i = _rows.Count - 1; i >= 0; i--)
+            if (!_rows[i].IsFavorite) _rows.RemoveAt(i);
         _history.Clear();
     }
 
@@ -1093,7 +1216,7 @@ public partial class MainWindow : Window
         {
             Prompt = PromptBox.Text,
             NegativePrompt = NegativeBox.Text,
-            StyleKey = (StyleBox.SelectedItem as Choice)?.Key ?? StylePresets.NoneKey,
+            StyleKey = (StyleBox.SelectedItem as StyleTile)?.Key ?? StylePresets.NoneKey,
             Resolution = ResolutionBox.SelectedItem as string ?? "512x768",
             GuidanceScale = GuidanceSlider.Value,
             RemoveBackground = RemoveBgBox.IsChecked == true,

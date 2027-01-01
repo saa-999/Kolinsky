@@ -357,6 +357,76 @@
             </Setter>
         </Style>
 
+        <!-- Style picker: a grid of pictures, one is always picked. It has no scroll area of its own, so the
+             mouse wheel scrolls the panel it is in. -->
+        <Style x:Key="StyleTile" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="ToolTip" Value="{Binding Name}" />
+            <Setter Property="Margin" Value="3,0,3,8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <StackPanel Background="Transparent">
+                            <Grid Height="60">
+                                <Border Background="{StaticResource Field}" CornerRadius="8">
+                                    <TextBlock x:Name="none" Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="18"
+                                               Foreground="{StaticResource Faint}" Visibility="Collapsed"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Border CornerRadius="8" FlowDirection="LeftToRight">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill" />
+                                    </Border.Background>
+                                </Border>
+                                <Border x:Name="ring" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource Edge}" />
+                            </Grid>
+                            <TextBlock x:Name="name" Text="{Binding Name}" FontSize="11" Margin="0,4,0,0"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Picture}" Value="{x:Null}">
+                                <Setter TargetName="none" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ring" Property="BorderBrush" Value="{StaticResource Muted}" />
+                                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ring" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="ring" Property="BorderThickness" Value="3" />
+                                <Setter TargetName="name" Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StylePicker" TargetType="ListBox">
+            <Setter Property="Margin" Value="-3,0,-3,-8" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource StyleTile}" />
+            <Setter Property="TextSearch.TextPath" Value="Name" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <ItemsPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Every CheckBox is drawn as a toggle switch -->
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource Text}" />

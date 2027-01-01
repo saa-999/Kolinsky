@@ -33,8 +33,10 @@ seed number, so you get different images instead of the same one four times.
 
 Style adds a few words to the end of your description to push the look in one
 direction: photo, cinematic, anime, digital art, oil painting, watercolor,
-pixel art, 3D render, pencil sketch or flat icon. Choose "No style" to send
-your text as it is.
+pixel art, 3D render, pencil sketch or flat icon. Each one is a button with a
+small picture of the same cat in that style, so you can see the look before you
+pick it. The pictures only show the look; they weren't made by the generator.
+Choose "No style" to send your text as it is.
 
 Size sets the image size. The page supports 512x512, 512x768, 768x512 and
 768x768.
@@ -48,7 +50,11 @@ Turn it off and keep the same number to get a similar image again from the
 same description, which is useful when you want to change one word and compare.
 
 Transparent background removes the background, which is handy for stickers,
-icons and cut-outs.
+icons and cut-outs. "WhatsApp sticker…" under the preview saves such an
+image as a sticker: a WebP file of 512x512 pixels and at most 100 KB, which are
+[WhatsApp's rules](https://github.com/WhatsApp/stickers). Empty space around
+the subject is cut off so it fills the sticker. For an image with a
+background, turn this option on and make it again first.
 
 "Things to avoid" lists what you don't want in the image. It starts with a
 few common ones, including NSFW content, blur, text and watermarks.
@@ -66,11 +72,17 @@ Right-click an image to:
 - make another like it (same description and settings, new random seed),
 - copy its description,
 - put its settings back in the form, including its seed,
+- add it to your favorites, or remove it from them,
 - delete it (or select it and press Delete).
 
-"Clear all" deletes every saved image.
+Favorites have a star. You can also star the image shown with "Add to
+favorites" under the preview. A starred image stays until you delete it
+yourself, and the app asks you before it does.
 
-The history keeps the newest 200 images. Everything is stored in
+"Clear all" deletes every saved image except your favorites.
+
+The history keeps the newest 200 images. Favorites are kept on top of that and
+don't count. Everything is stored in
 `%LOCALAPPDATA%\Kolinsky`; "Open folder" under the preview takes you there.
 
 Under the preview you can save the image somewhere else, copy it to paste into

@@ -14,7 +14,7 @@ jobs:
       - run: dotnet publish src/Kolinsky/Kolinsky.csproj -c Release -r win-x64 --self-contained false -p:Version=0.4.1 -o publish
       - run: dotnet publish src/Kolinsky.Mcp/Kolinsky.Mcp.csproj -c Release -r win-x64 --self-contained false -p:Version=0.4.1 -o publish
       - uses: actions/upload-artifact@v4
-        with: { name: Kolinsky-improve-test, path: publish }
+        with: { name: Kolinsky-styles-test, path: publish }
       - shell: powershell
         run: ./try.ps1
       - if: always()

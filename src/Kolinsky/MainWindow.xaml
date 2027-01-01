@@ -171,23 +171,14 @@
                         <TextBlock Style="{StaticResource SectionTitle}"
                                    Text="{Binding [Options], Source={x:Static loc:Loc.Instance}}" />
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Style="{StaticResource Label}"
-                                           Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
-                                <ComboBox x:Name="StyleBox" DisplayMemberPath="Name" MaxDropDownHeight="360" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Style="{StaticResource Label}"
-                                           Text="{Binding [Resolution], Source={x:Static loc:Loc.Instance}}" />
-                                <ComboBox x:Name="ResolutionBox" />
-                            </StackPanel>
-                        </Grid>
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+                        <ListBox x:Name="StyleBox" Style="{StaticResource StylePicker}" SelectionChanged="OnStyleChanged"
+                                 AutomationProperties.Name="{Binding [Style], Source={x:Static loc:Loc.Instance}}" />
+
+                        <TextBlock Style="{StaticResource Label}"
+                                   Text="{Binding [Resolution], Source={x:Static loc:Loc.Instance}}" />
+                        <ComboBox x:Name="ResolutionBox" />
 
                         <DockPanel Margin="0,14,0,0">
                             <TextBlock x:Name="GuidanceValue" DockPanel.Dock="Right" MinWidth="28" TextAlignment="Right"
@@ -247,6 +238,12 @@
                                     ToolTip="Ctrl + Shift + C" Click="OnCopyImage" Content="{Binding [CopyImage], Source={x:Static loc:Loc.Instance}}" />
                             <Button x:Name="CopyLinkButton" Style="{StaticResource Command}" Tag="&#xE71B;" IsEnabled="False"
                                     Click="OnCopyLink" Content="{Binding [CopyLink], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="FavoriteButton" Style="{StaticResource Command}" Tag="&#xE734;" IsEnabled="False"
+                                    ToolTip="{Binding [FavoriteHint], Source={x:Static loc:Loc.Instance}}"
+                                    Click="OnToggleFavorite" Content="{Binding [FavoriteAdd], Source={x:Static loc:Loc.Instance}}" />
+                            <Button x:Name="StickerButton" Style="{StaticResource Command}" Tag="&#xE76E;" IsEnabled="False"
+                                    ToolTip="{Binding [SaveStickerHint], Source={x:Static loc:Loc.Instance}}"
+                                    Click="OnSaveSticker" Content="{Binding [SaveSticker], Source={x:Static loc:Loc.Instance}}" />
                             <Button Style="{StaticResource Command}" Tag="&#xE838;"
                                     Click="OnOpenFolder" Content="{Binding [OpenFolder], Source={x:Static loc:Loc.Instance}}" />
                         </WrapPanel>
@@ -302,7 +299,7 @@
                                  SelectionChanged="OnHistorySelected" MouseDoubleClick="OnHistoryDoubleClick"
                                  KeyDown="OnHistoryKeyDown">
                             <ListBox.ContextMenu>
-                                <ContextMenu>
+                                <ContextMenu Opened="OnHistoryMenuOpened">
                                     <MenuItem Click="OnOpenImage"
                                               Header="{Binding [OpenImage], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnMakeAnother"
@@ -311,6 +308,8 @@
                                               Header="{Binding [CopyPrompt], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnUseSettings"
                                               Header="{Binding [UseSettings], Source={x:Static loc:Loc.Instance}}" />
+                                    <MenuItem x:Name="FavoriteMenuItem" Click="OnToggleFavorite"
+                                              Header="{Binding [FavoriteAdd], Source={x:Static loc:Loc.Instance}}" />
                                     <MenuItem Click="OnDeleteItem" InputGestureText="Del"
                                               Header="{Binding [Delete], Source={x:Static loc:Loc.Instance}}" />
                                 </ContextMenu>
@@ -326,6 +325,20 @@
                                                 </Border.Background>
                                             </Border>
                                         </Border>
+                                        <TextBlock DockPanel.Dock="Right" Text="&#xE735;" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="14" VerticalAlignment="Center" Margin="8,0,4,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Prompt}" TextTrimming="CharacterEllipsis"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Left" />
@@ -373,6 +386,12 @@
         <!-- Status bar -->
         <Border Grid.Row="4" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="20,7">
             <DockPanel>
+                <Button x:Name="GitHubStarButton" DockPanel.Dock="Right" Style="{StaticResource Command}"
+                        Tag="&#xE735;" MinHeight="24" Padding="8,0" FontSize="11" Margin="8,0,0,0"
+                        VerticalAlignment="Center" Click="OnOpenGitHub"
+                        Content="{Binding [GitHubStar], Source={x:Static loc:Loc.Instance}}"
+                        ToolTip="{Binding [GitHubStarHint], Source={x:Static loc:Loc.Instance}}"
+                        AutomationProperties.Name="{Binding [GitHubStar], Source={x:Static loc:Loc.Instance}}" />
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" FontSize="11" MaxWidth="560"
                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="16,0,0,0"
                            Text="{Binding [Disclaimer], Source={x:Static loc:Loc.Instance}}"
