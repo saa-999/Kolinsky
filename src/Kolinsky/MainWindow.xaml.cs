@@ -51,6 +51,8 @@ public partial class MainWindow : Window
 
     private bool _makingSticker;
 
+    private readonly ArabicTranslator _translator = new(Path.Combine(AppContext.BaseDirectory, "Web"));
+
     // MCP: the pipe server, the name of the AI app whose image is being made, and a signal for "browser ready"
     private McpHost? _mcp;
     private string? _mcpClient;
@@ -82,6 +84,7 @@ public partial class MainWindow : Window
         // Started by Kolinsky.Mcp.exe: stay out of the way until the user is needed.
         if (Environment.GetCommandLineArgs().Contains(AppPaths.FromMcpSwitch))
             WindowState = WindowState.Minimized;
+        TranslateBox.IsChecked = _settings.TranslateArabic;
         McpBox.IsChecked = _settings.McpEnabled;
         ApplyMcpState();
     }
@@ -445,12 +448,15 @@ public partial class MainWindow : Window
     private async Task<(Outcome Outcome, HistoryItem? Item, string? Detail)> RunGenerationAsync(
         GenerationOptions options, CancellationToken external)
     {
-        _throttle.Record();
         _cts = CancellationTokenSource.CreateLinkedTokenSource(external);
         SetBusy(true);
 
         try
         {
+            if (!await TranslateOptionsAsync(options, _cts.Token))
+                return (Outcome.Error, null, "the Arabic description couldn't be translated to English");
+
+            _throttle.Record(); // after the translation, so a description that can't be sent doesn't use up a turn
             var result = await _bridge!.GenerateAsync(options, TimeSpan.FromSeconds(_settings.TimeoutSeconds), _cts.Token);
             if (!result.Ok)
             {
@@ -495,6 +501,74 @@ public partial class MainWindow : Window
             _cts?.Dispose();
             _cts = null;
         }
+    }
+
+    // ---------- Arabic descriptions ----------
+
+    /// <summary>
+    /// Fills in the English texts of <paramref name="options"/> when they are in Arabic.
+    /// False when that failed, with the reason in the status line.
+    /// </summary>
+    private async Task<bool> TranslateOptionsAsync(GenerationOptions options, CancellationToken ct)
+    {
+        TranslationPanel.Visibility = Visibility.Collapsed;
+        if (!_settings.TranslateArabic ||
+            !(ArabicText.IsArabic(options.Prompt) || ArabicText.IsArabic(options.NegativePrompt))) return true;
+
+        _clock.Stop(); // it would write "Making the image" over this status
+        SetStatus(BatchText(L["Status_Translating"]));
+        try
+        {
+            var english = await ToEnglishAsync(new[] { options.Prompt, options.NegativePrompt }, ct);
+            if (english[0].Length > GenerationOptions.MaxPromptLength)
+            {
+                SetStatus(L["Status_TranslationTooLong"]);
+                return false;
+            }
+            if (english[0] != options.Prompt) options.EnglishPrompt = english[0];
+            if (english[1] != options.NegativePrompt) options.EnglishNegativePrompt = english[1];
+        }
+        catch (TranslationException)
+        {
+            SetStatus(L["Status_TranslateFailed"]);
+            return false;
+        }
+        if (options.EnglishPrompt != null)
+        {
+            TranslationText.Text = options.EnglishPrompt;
+            TranslationPanel.Visibility = Visibility.Visible;
+        }
+        _startedAt = DateTime.Now;
+        OnClockTick(null, EventArgs.Empty);
+        _clock.Start();
+        return true;
+    }
+
+    /// <summary>English versions of <paramref name="texts"/>, in the same order. Texts that aren't Arabic come back as they are.</summary>
+    private Task<IReadOnlyList<string>> ToEnglishAsync(IReadOnlyList<string> texts, CancellationToken ct) =>
+        _translator.ToEnglishAsync(Browser.CoreWebView2.Environment,
+            new System.Windows.Interop.WindowInteropHelper(this).Handle, texts, ct);
+
+    private void OnEditTranslation(object sender, RoutedEventArgs e)
+    {
+        PromptBox.Text = TranslationText.Text;
+        PromptBox.Focus();
+        PromptBox.CaretIndex = PromptBox.Text.Length;
+    }
+
+    private void OnTranslateChanged(object sender, RoutedEventArgs e)
+    {
+        _settings.TranslateArabic = TranslateBox.IsChecked == true;
+        SaveSettings();
+    }
+
+    /// <summary>Arabic text reads from the right, whatever language the window is in.</summary>
+    private void OnDescriptionChanged(object sender, TextChangedEventArgs e)
+    {
+        var box = (TextBox)sender;
+        if (box == PromptBox) TranslationPanel.Visibility = Visibility.Collapsed; // it was for the old text
+        var direction = ArabicText.IsArabic(box.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        if (box.FlowDirection != direction) box.FlowDirection = direction;
     }
 
     // ---------- MCP ----------

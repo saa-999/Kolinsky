@@ -31,6 +31,9 @@ Knowing this helps you judge whether something is a real problem.
 - To install an update, the app writes a small script to the temp folder,
   closes, and the script copies the new files over the old ones and starts the
   app again.
+- Arabic descriptions are translated to English on your computer, by a model
+  that comes with the app (`Web\translate`). The text goes to no translation
+  service. As with any description, the result is sent to perchance.org.
 - The MCP server is off until you turn it on. When it's on, the app listens on a
   named pipe for `Kolinsky.Mcp.exe`. The pipe is not on the network: only
   programs running as your Windows user can open it, and its name includes

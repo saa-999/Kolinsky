@@ -20,7 +20,8 @@ public sealed class KolinskyTools(AppConnection app)
     [McpServerTool(Name = "generate_image", Title = "Generate image", ReadOnly = false, Destructive = false,
         Idempotent = false, OpenWorld = true)]
     [Description("Makes an image from a text description with Kolinsky and returns it. The image is also saved in " +
-                 "Kolinsky's history. English descriptions work best. Kolinsky waits a few seconds between images and " +
+                 "Kolinsky's history. English descriptions work best; Arabic ones are translated. " +
+                 "Kolinsky waits a few seconds between images and " +
                  "has an hourly limit; when a limit is reached the result says how long to wait. An image usually " +
                  "takes 10 to 60 seconds.")]
     public async Task<CallToolResult> GenerateImage(

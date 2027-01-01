@@ -32,6 +32,9 @@ public sealed class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public DateTimeOffset? LastUpdateCheck { get; set; }
 
+    /// <summary>Translate Arabic descriptions to English before they are sent to the image page.</summary>
+    public bool TranslateArabic { get; set; } = true;
+
     /// <summary>How many images one click of Generate makes, one after another.</summary>
     public int BatchCount { get; set; } = 1;
 
